@@ -1929,6 +1929,7 @@
     },
     "family": "glm",
     "release_date": "2026-06-13",
+    "status": "beta",
     "supported_endpoints": [
       "/chat/completions",
       "/responses"
