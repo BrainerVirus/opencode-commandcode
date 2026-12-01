@@ -4225,7 +4225,7 @@
       ]
     },
     "family": "step",
-    "release_date": "2026-11-30",
+    "release_date": "2026-12-01",
     "supported_endpoints": [
       "/chat/completions"
     ]
