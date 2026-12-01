@@ -4190,6 +4190,45 @@
     ]
   },
   {
+    "id": "stepfun/Step-5",
+    "name": "Step 5",
+    "tier": "open-source",
+    "reasoning": true,
+    "reasoningEfforts": [
+      "low",
+      "medium",
+      "high",
+      "xhigh",
+      "max"
+    ],
+    "tool_call": true,
+    "cost": {
+      "input": 1,
+      "output": 2.7,
+      "cache_read": 0.1
+    },
+    "limit": {
+      "context": 1000000,
+      "output": 65536,
+      "input": 1000000
+    },
+    "attachment": true,
+    "modalities": {
+      "input": [
+        "text",
+        "image"
+      ],
+      "output": [
+        "text"
+      ]
+    },
+    "family": "step",
+    "release_date": "2026-11-30",
+    "supported_endpoints": [
+      "/chat/completions"
+    ]
+  },
+  {
     "id": "tencent/hy3-paid",
     "name": "Tencent Hy3",
     "tier": "open-source",
