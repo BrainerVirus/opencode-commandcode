@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
+  ghEnvironment,
   reportCatalogBreak,
   resolveCatalogBreaks,
   type GhRunner,
@@ -17,6 +18,24 @@ type Issue = {
   comments: Array<{ body: string }>;
   duplicateOf?: number;
 };
+
+describe("ghEnvironment", () => {
+  test("uses the issue token for both gh variables when supplied", () => {
+    const env = ghEnvironment("issues-token", {
+      GH_TOKEN: "release-sync-pat",
+      GITHUB_TOKEN: "release-sync-pat",
+      PATH: "/bin",
+    });
+    expect(env.GH_TOKEN).toBe("issues-token");
+    expect(env.GITHUB_TOKEN).toBe("issues-token");
+    expect(env.PATH).toBe("/bin");
+  });
+
+  test("leaves the base environment untouched without an issue token", () => {
+    const base = { GH_TOKEN: "release-sync-pat" };
+    expect(ghEnvironment(undefined, base)).toBe(base);
+  });
+});
 
 const failure = {
   commandCodeVersion: "1.93.7",

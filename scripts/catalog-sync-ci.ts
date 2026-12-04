@@ -126,7 +126,11 @@ async function main(): Promise<void> {
   // untouched and routes here through the catalog-break issue path.
   const generatedAt = bundledGeneratedAt();
   const ci = process.env.CI === "true";
+  // PR creation needs the PAT so GitHub starts CI on the branch. Issue writes
+  // use the workflow's GITHUB_TOKEN (issues: write); the PAT may not carry
+  // Issues permission, and an addComment denial must not mask a healthy sync.
   const gh = githubCli(ROOT);
+  const issueGh = githubCli(ROOT, process.env.CATALOG_ISSUES_TOKEN);
   const extraction = spawnSync(
     process.execPath,
     ["run", "scripts/sync-models.ts", "--", "--remote"],
@@ -142,7 +146,7 @@ async function main(): Promise<void> {
     if (!extraction.stderr) console.error(error);
     if (ci) {
       try {
-        reportCatalogBreak(gh, {
+        reportCatalogBreak(issueGh, {
           commandCodeVersion: latestCc,
           error,
           workflowUrl: workflowUrl(),
@@ -164,7 +168,7 @@ async function main(): Promise<void> {
     // future release tag that semantic-release has not created yet.
     const commit = git("rev-parse", "HEAD");
     const tags = git("tag", "--merged", commit, "--list", "v[0-9]*", "--sort=-version:refname");
-    resolveCatalogBreaks(gh, { commit, tag: tags.split("\n")[0] || null });
+    resolveCatalogBreaks(issueGh, { commit, tag: tags.split("\n")[0] || null });
   } catch (issueErr) {
     console.error("failed to resolve catalog-break issues", issueErr);
     process.exitCode = 1;

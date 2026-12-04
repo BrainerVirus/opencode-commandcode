@@ -48,7 +48,7 @@ jobs:
 
       - name: Ensure automation labels
         env:
-          GH_TOKEN: ${{ secrets.RELEASE_SYNC_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           gh label create catalog-break --force --color B60205 \
             --description "Catalog model extraction failed in CI"
@@ -60,4 +60,7 @@ jobs:
           CI: "true"
           FORCE: ${{ inputs.force }}
           GH_TOKEN: ${{ secrets.RELEASE_SYNC_TOKEN }}
+          # Issue writes use the built-in token, whose issues: write permission
+          # is granted above; the PAT is only for PR creation (so CI runs).
+          CATALOG_ISSUES_TOKEN: ${{ github.token }}
         run: bun run scripts/catalog-sync-ci.ts
