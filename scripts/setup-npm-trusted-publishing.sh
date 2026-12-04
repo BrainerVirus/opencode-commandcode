@@ -42,6 +42,10 @@ fi
 
 verify_trust() {
   local listing
+  if ! command -v jq >/dev/null 2>&1; then
+    say "ERROR: jq is required to verify the trusted publisher safely."
+    return 1
+  fi
   if ! listing="$(npm trust list "$PACKAGE" --json "${otp_args[@]}" 2>&1)"; then
     printf '%s\n' "$listing" >&2
     if grep -q 'EOTP' <<<"$listing"; then
@@ -54,14 +58,25 @@ verify_trust() {
     return 1
   fi
   printf '%s\n' "$listing"
-  if ! grep -qF "$REPO" <<<"$listing" || ! grep -qF "$WORKFLOW" <<<"$listing"; then
+  # `npm trust list --json` prints one JSON object per publisher (values from
+  # bodyToOptions: id, type, file, repository, environment). Slurp them and
+  # compare exact fields; substring matching would accept a lookalike repo.
+  if ! jq -s -e --arg repo "$REPO" --arg file "$WORKFLOW" '
+    (if length == 1 and (.[0] | type) == "array" then .[0] else . end)
+    | any(.[];
+        .type == "github"
+        and .repository == $repo
+        and .file == $file
+        and ((.environment // "") == "")
+      )
+  ' <<<"$listing" >/dev/null; then
     say ""
-    say "ERROR: the existing trusted publisher does not match this repository/workflow."
-    say "Expected repository $REPO and workflow $WORKFLOW."
+    say "ERROR: the existing trusted publisher does not exactly match this repository/workflow."
+    say "Expected type=github, repository=$REPO, file=$WORKFLOW, no environment."
     say "Revoke the wrong one with: npm trust revoke $PACKAGE --id=<id>"
     return 1
   fi
-  say "trusted publisher matches $REPO / $WORKFLOW"
+  say "trusted publisher exactly matches $REPO / $WORKFLOW"
 }
 
 say "configuring trusted publisher..."
