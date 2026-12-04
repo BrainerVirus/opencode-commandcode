@@ -40,6 +40,30 @@ else
   gh label create semantic-release --color B60205 --description "semantic-release failure"
 fi
 
+verify_trust() {
+  local listing
+  if ! listing="$(npm trust list "$PACKAGE" --json "${otp_args[@]}" 2>&1)"; then
+    printf '%s\n' "$listing" >&2
+    if grep -q 'EOTP' <<<"$listing"; then
+      say ""
+      say "npm requires a one-time password to read trusted publishers."
+      say "Re-run with a fresh code:"
+      say "  NPM_OTP=123456 $0"
+      return 2
+    fi
+    return 1
+  fi
+  printf '%s\n' "$listing"
+  if ! grep -qF "$REPO" <<<"$listing" || ! grep -qF "$WORKFLOW" <<<"$listing"; then
+    say ""
+    say "ERROR: the existing trusted publisher does not match this repository/workflow."
+    say "Expected repository $REPO and workflow $WORKFLOW."
+    say "Revoke the wrong one with: npm trust revoke $PACKAGE --id=<id>"
+    return 1
+  fi
+  say "trusted publisher matches $REPO / $WORKFLOW"
+}
+
 say "configuring trusted publisher..."
 set +e
 output="$(npm trust github "$PACKAGE" --file "$WORKFLOW" --repo "$REPO" --yes "${otp_args[@]}" 2>&1)"
@@ -55,12 +79,18 @@ if [[ $code -ne 0 ]]; then
     say "  NPM_OTP=123456 $0"
     exit 2
   fi
-  if grep -qiE 'already exists|already configured|conflict' <<<"$output"; then
-    say "trusted publisher already configured"
-  else
+  if ! grep -qiE 'already exists|already configured|conflict' <<<"$output"; then
     exit "$code"
   fi
+  say "a trusted publisher already exists; checking that it matches"
 fi
 
-say "current trusted publishers:"
-npm trust list "$PACKAGE" "${otp_args[@]}"
+# Never treat a pre-existing relationship as success without checking its
+# repository and workflow: npm allows only one trusted publisher per package.
+set +e
+verify_trust
+verify_code=$?
+set -e
+if [[ $verify_code -ne 0 ]]; then
+  exit "$verify_code"
+fi
