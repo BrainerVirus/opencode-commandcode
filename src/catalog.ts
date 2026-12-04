@@ -917,6 +917,7 @@ export const MODELS_API_URL = "https://api.commandcode.ai/provider/v1/models";
 
 export type ProviderModelMetadata = {
   id: string;
+  name?: string;
   context_length?: number;
   supported_endpoints?: string[];
 };

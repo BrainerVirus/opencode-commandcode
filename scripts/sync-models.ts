@@ -1,4 +1,12 @@
-import { readFileSync, writeFileSync, existsSync, mkdirSync, rmSync, statSync } from "fs";
+import {
+  appendFileSync,
+  readFileSync,
+  writeFileSync,
+  existsSync,
+  mkdirSync,
+  rmSync,
+  statSync,
+} from "fs";
 import { join } from "path";
 import { homedir, tmpdir } from "os";
 import { execSync } from "child_process";
@@ -13,11 +21,23 @@ import {
   loadCatalogFromBundle,
   loadCatalogFromLocalCommandCode,
   parseAvailabilityModels,
+  sortModelEntries,
   type ModelEntry,
   type ProviderModelMetadata,
 } from "@/src/catalog.js";
 import { ModelEntrySchema } from "@/src/schemas.js";
-import { applyDocCosts, fetchOfficialModelsMarkdown, parseModelsTable } from "@/src/costs-docs.js";
+import {
+  OFFICIAL_PRICING_URL,
+  applyDocCosts,
+  applyOfficialPricing,
+  fetchOfficialModelsMarkdown,
+  fetchOfficialPricingHtml,
+  matchOfficialRows,
+  parseModelsTable,
+  parseOfficialPricingRows,
+  synthesizeApiOnlyEntries,
+  type OfficialModelRow,
+} from "@/src/costs-docs.js";
 import {
   applyFreeCosts,
   applyModelsDevCosts,
@@ -93,6 +113,7 @@ export function buildSyncArtifacts(input: {
   docIds: Set<string>;
   thirdPartyIds: Set<string>;
   freeIds: Set<string>;
+  apiOnlyIds?: Set<string>;
   generatedAt: string;
 }): SyncArtifacts {
   const { retained, unavailable } = filterCatalogByAvailability(
@@ -148,6 +169,14 @@ export function buildSyncArtifacts(input: {
     ),
     generatedAt: input.generatedAt,
   });
+  const retainedIds = new Set(retained.map((e) => e.id));
+  const apiOnly = [...(input.apiOnlyIds ?? [])].filter((id) => retainedIds.has(id)).sort();
+  if (apiOnly.length > 0) {
+    manifest.review = {
+      ...(manifest.review ?? { thirdParty: [], free: [], unmatched: [] }),
+      apiOnly,
+    };
+  }
   if (
     input.priorManifest &&
     isDeepStrictEqual(models, input.priorModels) &&
@@ -156,6 +185,47 @@ export function buildSyncArtifacts(input: {
     manifest.generatedAt = input.priorManifest.generatedAt;
   }
   return { models, version: input.version, manifest };
+}
+
+export type OfficialPricingResult =
+  | { ok: true; rows: OfficialModelRow[] }
+  | { ok: false; warning: string };
+
+/**
+ * Parse the official pricing page. A missing or unparseable page is a soft
+ * failure: the caller keeps the previous artifacts and reports the warning.
+ */
+export function resolveOfficialPricing(html: string): OfficialPricingResult {
+  const rows = html ? parseOfficialPricingRows(html) : [];
+  if (rows.length > 0) return { ok: true, rows };
+  return {
+    ok: false,
+    warning: `Official pricing page ${OFFICIAL_PRICING_URL} returned no parseable model rows; kept the previous models.json and manifest.json.`,
+  };
+}
+
+/** Append a warning to the GitHub Actions step summary when one is available. */
+export function appendStepSummaryWarning(
+  warning: string,
+  summaryPath: string | undefined = process.env.GITHUB_STEP_SUMMARY,
+): void {
+  console.warn(`WARNING: ${warning}`);
+  if (!summaryPath) return;
+  appendFileSync(summaryPath, `> [!WARNING]\n> ${warning}\n\n`, "utf-8");
+}
+
+/** Live context windows that disagree with the official catalog context. */
+export function contextMismatches(
+  models: ModelEntry[],
+  liveModels: ProviderModelMetadata[],
+): string[] {
+  const live = new Map(liveModels.map((model) => [model.id, model.context_length] as const));
+  return models.flatMap((model) => {
+    const length = live.get(model.id);
+    return length !== undefined && length !== model.limit.context
+      ? [`${model.id} (catalog ${model.limit.context}, live ${length})`]
+      : [];
+  });
 }
 
 function cliCostIds(source: string): Set<string> {
@@ -289,6 +359,14 @@ async function main() {
   }
   console.log(`  Callable models: ${availableIds.length}`);
 
+  console.log("Fetching official pricing page...");
+  const official = resolveOfficialPricing(await fetchOfficialPricingHtml());
+  if (!official.ok) {
+    appendStepSummaryWarning(official.warning);
+    return;
+  }
+  console.log(`  Official model rows: ${official.rows.length}`);
+
   let version: string;
   let sourceLabel: string;
   let bundleSource: string | null = null;
@@ -328,9 +406,21 @@ async function main() {
       `filtered model count ${prefiltered.retained.length} below floor (lastSuccessful=${last}); leaving generated artifacts unchanged`,
     );
   }
-  const entries = prefiltered.retained;
+  const officialMatches = matchOfficialRows(vendorModels, official.rows);
+  const synthesized = synthesizeApiOnlyEntries({
+    liveModels: vendorModels,
+    candidateIds: new Set(prefiltered.retained.map((e) => e.id)),
+    matches: officialMatches,
+  });
+  const apiOnlyIds = new Set(synthesized.entries.map((e) => e.id));
+  console.log(
+    `  Synthesized ${apiOnlyIds.size} API-only models from the official pricing page` +
+      (synthesized.skipped.length ? ` (skipped ${synthesized.skipped.join(", ")})` : ""),
+  );
+  const entries = sortModelEntries([...prefiltered.retained, ...synthesized.entries]);
 
-  const cliIds = bundleSource ? cliCostIds(bundleSource) : new Set<string>();
+  const bundleCliIds = bundleSource ? cliCostIds(bundleSource) : new Set<string>();
+  const cliIds = new Set([...bundleCliIds].filter((id) => !apiOnlyIds.has(id)));
   const docIds = new Set<string>();
   const docsMd = await fetchOfficialModelsMarkdown();
   if (docsMd) {
@@ -359,12 +449,32 @@ async function main() {
     const message = err instanceof Error ? err.message : String(err);
     console.log(`  models.dev fill skipped: ${message}`);
   }
+  // Official billed rates, tiers and context windows override every earlier
+  // cost source for the models the pricing page lists.
+  const officialIds = new Set<string>();
+  const officialFilled = applyOfficialPricing(entries, officialMatches, officialIds);
+  console.log(`  Applied official pricing-page rates and context to ${officialFilled} models`);
+  for (const id of officialIds) {
+    cliIds.delete(id);
+    docIds.add(id);
+    thirdPartyIds.delete(id);
+    freeIds.delete(id);
+  }
   const modalityFilled = applyModelsDevModalities(entries, modelsDevRows);
   console.log(`  Applied models.dev modalities to ${modalityFilled} models`);
   const metadataFilled = applyModelsDevMetadata(entries, modelsDevRows);
   console.log(`  Applied models.dev metadata to ${metadataFilled} models`);
-  const tierFilled = applyModelsDevCostTiers(entries, modelsDevRows);
-  console.log(`  Applied models.dev cost tiers to ${tierFilled} models`);
+  const tierFilled = applyModelsDevCostTiers(
+    entries.filter((e) => !officialIds.has(e.id)),
+    modelsDevRows,
+  );
+  console.log(`  Applied models.dev cost tiers to ${tierFilled} models without official rows`);
+  const mismatches = contextMismatches(entries, vendorModels);
+  if (mismatches.length > 0) {
+    appendStepSummaryWarning(
+      `Official context differs from live /models context_length: ${mismatches.join(", ")}`,
+    );
+  }
 
   // Entries are already filtered above; buildSyncArtifacts re-validates the
   // floor and returns every generated payload before the first write.
@@ -382,6 +492,7 @@ async function main() {
     docIds,
     thirdPartyIds,
     freeIds,
+    apiOnlyIds,
     generatedAt: new Date().toISOString(),
   });
 
