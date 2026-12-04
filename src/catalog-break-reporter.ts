@@ -11,12 +11,21 @@ import {
 
 export type GhRunner = (args: readonly string[], stdin?: string) => string;
 
-export function githubCli(cwd: string): GhRunner {
+export function ghEnvironment(
+  token: string | undefined,
+  base: NodeJS.ProcessEnv = process.env,
+): NodeJS.ProcessEnv {
+  return token ? { ...base, GH_TOKEN: token, GITHUB_TOKEN: token } : base;
+}
+
+export function githubCli(cwd: string, token?: string): GhRunner {
+  const env = ghEnvironment(token);
   return (args, input) =>
     execFileSync("gh", args, {
       cwd,
       input,
       encoding: "utf-8",
+      env,
       maxBuffer: 16 * 1024 * 1024,
       stdio: [input === undefined ? "ignore" : "pipe", "pipe", "inherit"],
     });
