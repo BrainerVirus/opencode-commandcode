@@ -214,6 +214,21 @@ export function appendStepSummaryWarning(
   appendFileSync(summaryPath, `> [!WARNING]\n> ${warning}\n\n`, "utf-8");
 }
 
+/** Run the artifact-producing part of sync only when official pricing is available. */
+export async function runOfficialPricingStep(
+  official: OfficialPricingResult,
+  sync: (rows: OfficialModelRow[]) => Promise<void>,
+  summaryPath?: string,
+): Promise<boolean> {
+  if (!official.ok) {
+    appendStepSummaryWarning(official.warning, summaryPath);
+    return false;
+  }
+  console.log(`  Official model rows: ${official.rows.length}`);
+  await sync(official.rows);
+  return true;
+}
+
 /** Live context windows that disagree with the official catalog context. */
 export function contextMismatches(
   models: ModelEntry[],
@@ -350,6 +365,20 @@ async function main() {
 
   console.log("Fetching callable model availability...");
   const vendorModels = await fetchAvailabilityModels();
+  console.log(`  Callable models: ${vendorModels.length}`);
+
+  console.log("Fetching official pricing page...");
+  const official = resolveOfficialPricing(await fetchOfficialPricingHtml());
+  await runOfficialPricingStep(official, (rows) =>
+    syncCatalog(vendorModels, rows, { forceRemote, shouldUpdateGlobal }),
+  );
+}
+
+async function syncCatalog(
+  vendorModels: ProviderModelMetadata[],
+  officialRows: OfficialModelRow[],
+  { forceRemote, shouldUpdateGlobal }: { forceRemote: boolean; shouldUpdateGlobal: boolean },
+) {
   const availableIds = vendorModels.map((model) => model.id);
   const vendorContextLengths = new Map<string, number>();
   for (const model of vendorModels) {
@@ -357,15 +386,6 @@ async function main() {
       vendorContextLengths.set(model.id.toLowerCase(), model.context_length);
     }
   }
-  console.log(`  Callable models: ${availableIds.length}`);
-
-  console.log("Fetching official pricing page...");
-  const official = resolveOfficialPricing(await fetchOfficialPricingHtml());
-  if (!official.ok) {
-    appendStepSummaryWarning(official.warning);
-    return;
-  }
-  console.log(`  Official model rows: ${official.rows.length}`);
 
   let version: string;
   let sourceLabel: string;
@@ -406,7 +426,7 @@ async function main() {
       `filtered model count ${prefiltered.retained.length} below floor (lastSuccessful=${last}); leaving generated artifacts unchanged`,
     );
   }
-  const officialMatches = matchOfficialRows(vendorModels, official.rows);
+  const officialMatches = matchOfficialRows(vendorModels, officialRows);
   const synthesized = synthesizeApiOnlyEntries({
     liveModels: vendorModels,
     candidateIds: new Set(prefiltered.retained.map((e) => e.id)),

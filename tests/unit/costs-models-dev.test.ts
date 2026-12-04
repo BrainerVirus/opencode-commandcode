@@ -154,6 +154,23 @@ describe("applyModelsDevModalities", () => {
 });
 
 describe("applyModelsDevMetadata", () => {
+  test.each([
+    { input: 922000, expected: 400000, filled: 1 },
+    { input: 200000, expected: 200000, filled: 1 },
+    { input: 0, expected: 100000, filled: 0 },
+    { input: -1, expected: 100000, filled: 0 },
+  ])("enriches a 400K context with input $input as $expected", ({ input, expected, filled }) => {
+    const entry = model({
+      id: "openai/gpt-5.5",
+      name: "GPT-5.5",
+      limit: { context: 400000, input: 100000, output: 65536 },
+    });
+    expect(
+      applyModelsDevMetadata([entry], [{ id: entry.id, name: entry.name, limit: { input } }]),
+    ).toBe(filled);
+    expect(entry.limit).toEqual({ context: 400000, input: expected, output: 65536 });
+  });
+
   test("applies present fields and preserves known values missing from a partial response", () => {
     const rows = parseModelsDev(
       JSON.stringify({

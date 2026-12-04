@@ -233,8 +233,9 @@ export function applyModelsDevMetadata(models: ModelEntry[], rows: ModelsDevRow[
       model.status = row.status;
       changed = true;
     }
-    if (row.limit?.input !== undefined) {
-      model.limit.input = row.limit.input;
+    const input = Math.min(row.limit?.input ?? 0, model.limit.context);
+    if (input > 0) {
+      model.limit.input = input;
       changed = true;
     }
     if (changed) filled++;
