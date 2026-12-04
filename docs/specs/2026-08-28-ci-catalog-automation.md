@@ -165,6 +165,25 @@ When extraction fails:
 
 Successful extraction closes every matching open issue, including unlabeled legacy duplicates, with a comment referencing the checkout commit that proved recovery and its latest reachable release tag (when present). The tag is not a promise that a new release has been published.
 
+### 3. npm publish watchdog (`release.yml`)
+
+After the release job succeeds, the separate `verify-publish` job checks the
+latest Git tag reachable from the triggering commit, even if semantic-release
+did not cut a new version on that run. It polls the public npm registry for
+that exact package version every 15 seconds for up to 10 minutes. HTTP 200
+confirms visibility; 404 means the version is not yet visible, and other
+registry errors are retried within the same budget.
+
+If the version is still not visible, the watchdog creates or updates one open
+`[release-stalled] <package>@<version>` issue, labeled `release-stalled` and
+`automation` and assigned to `BrainerVirus`. The issue records the tag, elapsed
+time, last registry result, workflow run, and what to check next. Watchdog jobs
+run one at a time so concurrent workflow runs do not race to create it. When npm
+serves the checked version, the watchdog comments on and closes only open
+`[release-stalled] <package>@<version>` issues matching that exact package and
+version. Alerts for other versions stay open. A timeout fails only the watchdog
+job: it does not gate or roll back publishing or manifest sync.
+
 ## npm Release Policy
 
 | Event | Version bump | Publish |
@@ -309,7 +328,7 @@ Do not block Plan 1 on npm publishing.
 | Risk | Mitigation |
 |---|---|
 | Bot PR noise | compare generated artifacts; unchanged files produce no PR |
-| npm publish failure after merge | release job retries unpublished plugin versions; tag/Release only after publish succeeds |
+| Tag exists but npm does not serve the release | watchdog opens a `release-stalled` issue after 10 minutes |
 | Extraction anchors break silently | relative model-count floor + catalog-break issue |
 | User on `file://` | CI cannot update that checkout; README says git pull or switch to npm |
 
