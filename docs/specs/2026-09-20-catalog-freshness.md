@@ -99,12 +99,12 @@ The unavailable list is sorted by ID so repeated synchronization is deterministi
 `https://commandcode.ai/docs/resources/pricing-limits` embeds every model row (`id`, `name`, `category`, `contextWindow`, `caps`, `deal`, `tiers` or `contextTiers`) in its Next.js flight payload. Synchronization decodes the `self.__next_f.push` chunks and parses the `rows` array.
 
 - Rows join availability items by exact ID, then by the vendor-less ID ignoring case and punctuation (`Qwen/Qwen3.7-Max` ↔ `qwen-3.7-max`), then by display name. A key shared by two rows never matches. This join selects pricing data only; it never makes an ID available.
-- `contextWindow` is the catalog context authority. The live `context_length` is a cross-check: a disagreement is reported as a warning in the run log and the GitHub step summary.
+- `contextWindow` is the catalog context authority. Positive models.dev input limits are capped at the catalog context window; non-positive input limits are ignored. The live `context_length` is a cross-check: a disagreement is reported as a warning in the run log and the GitHub step summary.
 - Costs use the billed `rates` (deal prices), never `listRates`, including `cacheWrite` when present. The first band is the base cost; each later band becomes a context tier priced above the previous band's upper bound (`≤ 32K` then `≤ 256K` then `> 256K` gives tiers at 32,000 and 256,000 tokens). A band billed like the previous band adds no tier.
 - For a model with an official row, official rates and tiers replace every other cost source, and models.dev context tiers are not applied. Models without an official row keep the existing waterfall (CLI, official table, free SKU, models.dev, models.dev tiers).
 - Official cost rows are counted under `costSources.officialDocs`.
 
-If the page cannot be fetched or no `rows` array with at least two priced models parses, synchronization fails soft: it writes no generated artifact, exits zero, and appends a warning to the log and to `$GITHUB_STEP_SUMMARY`. The previous committed artifacts remain the published catalog.
+If the page cannot be fetched or no `rows` array with at least two priced models parses, synchronization fails soft: it leaves `models.json`, `_version.txt`, and `manifest.json` untouched, exits zero, and logs a warning. When `$GITHUB_STEP_SUMMARY` is set, it also appends the warning to the GitHub Actions step summary. The previous committed artifacts remain the published catalog.
 
 ### Mutable OpenCode plugin packages
 
@@ -150,6 +150,7 @@ This preserves deterministic startup and offline use. Freshness is delivered by 
 - Cost, reasoning, and manifest counts are computed from the filtered catalog.
 - The official pricing-page fixture parses every embedded row, and its rows join all 111 live IDs of the matching availability fixture.
 - Official prices replace third-party tiers: `claude-sonnet-4-6` is flat 3/15 with no 200K tier, `gpt-5.5` is flat 5/30 with a 400K context, MiniMax M3 bills 0.3/1.2, and Qwen 3.7 Max has no 32K or 128K tier.
+- `gpt-5.5`'s models.dev input limit of 922,000 is capped at its 400,000-token context; positive limits below context are kept unchanged.
 - Live IDs without a CLI candidate are synthesized from the official row (for example `subquadratic/subq-savant-1.4` with a 4,194,304-token context and the free `recursive/flint-v1.1:free` and `reflection/beam-contributor:free` at $0) and listed in `manifest.review.apiOnly`.
 - An unparseable pricing page leaves generated artifacts unchanged, exits zero, and records a step-summary warning.
 - `bun run check` passes after generated artifacts are refreshed.

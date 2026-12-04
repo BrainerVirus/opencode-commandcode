@@ -533,7 +533,7 @@
     "limit": {
       "context": 400000,
       "output": 128000,
-      "input": 922000
+      "input": 400000
     },
     "attachment": true,
     "modalities": {
@@ -612,7 +612,7 @@
     "limit": {
       "context": 400000,
       "output": 128000,
-      "input": 922000
+      "input": 400000
     },
     "attachment": true,
     "modalities": {
@@ -3997,7 +3997,7 @@
     "limit": {
       "context": 256000,
       "output": 65536,
-      "input": 262144
+      "input": 256000
     },
     "attachment": true,
     "modalities": {

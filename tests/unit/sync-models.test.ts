@@ -1,13 +1,13 @@
-import { expect, test, describe } from "bun:test";
+import { expect, test, describe, mock } from "bun:test";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "fs";
 import { tmpdir } from "os";
 import { join } from "path";
 import { parseAvailabilityIds } from "@/src/catalog.ts";
 import {
-  appendStepSummaryWarning,
   buildSyncArtifacts,
   contextMismatches,
   resolveOfficialPricing,
+  runOfficialPricingStep,
 } from "@/scripts/sync-models.ts";
 import { lastSuccessfulModelCount, meetsModelCountFloor } from "@/src/manifest.ts";
 import { ManifestSchema } from "@/src/schemas.ts";
@@ -21,23 +21,32 @@ describe("official pricing fail-soft", () => {
     }
   });
 
-  test("the fixture page parses", () => {
+  test("a valid pricing page allows synchronization to continue with the parsed rows", async () => {
     const html = readFileSync(
       join(import.meta.dir, "../fixtures/command-code/pricing-limits.html.txt"),
       "utf-8",
     );
     const result = resolveOfficialPricing(html);
     expect(result.ok && result.rows.length).toBe(115);
+    const sync = mock(() => Promise.resolve());
+    expect(await runOfficialPricingStep(result, sync)).toBe(true);
+    if (result.ok) expect(sync).toHaveBeenCalledWith(result.rows);
   });
 
-  test("the warning is appended to the step summary", () => {
+  test("an empty pricing page warns in the step summary and stops before artifact writes", async () => {
     const dir = mkdtempSync(join(tmpdir(), "sync-summary-"));
     try {
       const path = join(dir, "summary.md");
       writeFileSync(path, "# Sync\n");
-      appendStepSummaryWarning("pricing page unparseable", path);
+      const official = resolveOfficialPricing("");
+      const sync = mock(() => {
+        throw new Error("artifact-producing sync must not run");
+      });
+      expect(official.ok).toBe(false);
+      expect(await runOfficialPricingStep(official, sync, path)).toBe(false);
+      expect(sync).not.toHaveBeenCalled();
       expect(readFileSync(path, "utf-8")).toBe(
-        "# Sync\n> [!WARNING]\n> pricing page unparseable\n\n",
+        "# Sync\n> [!WARNING]\n> Official pricing page https://commandcode.ai/docs/resources/pricing-limits returned no parseable model rows; kept the previous models.json and manifest.json.\n\n",
       );
     } finally {
       rmSync(dir, { recursive: true, force: true });
