@@ -17,6 +17,8 @@ module.exports = {
     "@semantic-release/release-notes-generator",
     "./scripts/semantic-release-changelog.cjs",
     "@semantic-release/npm",
-    "@semantic-release/github",
+    // The failure issue uses the `semantic-release` label and assigns the
+    // maintainer so a broken publish reaches a human, not just a red run.
+    ["@semantic-release/github", { assignees: ["BrainerVirus"] }],
   ],
 };
