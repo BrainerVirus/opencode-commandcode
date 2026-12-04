@@ -11,9 +11,11 @@ type Issue = {
   title: string;
   body: string;
   labels: Array<{ name: string }>;
+  assignees: string[];
   pull_request?: object;
   open: boolean;
   comments: Array<{ body: string }>;
+  duplicateOf?: number;
 };
 
 const failure = {
@@ -37,6 +39,7 @@ function fakeGithub() {
       ...newIssue,
       number: issues.length + 1,
       labels: [],
+      assignees: [],
       open: true,
       comments: [],
       ...overrides,
@@ -45,12 +48,20 @@ function fakeGithub() {
     return issue;
   }
 
+  const valuesFor = (args: readonly string[], flag: string) =>
+    args.flatMap((arg, index) => (arg === flag ? [args[index + 1]!] : []));
+
   const gh: GhRunner = (args, stdin) => {
     calls.push({ args, stdin });
     const [command, action, target] = args;
     if (command === "api" && action === "repos/{owner}/{repo}/issues?state=open&per_page=100") {
       expect(args).toEqual(["api", action, "--paginate", "--slurp"]);
-      return JSON.stringify(issues.filter((issue) => issue.open).map((issue) => [issue]));
+      return JSON.stringify(
+        issues
+          .filter((issue) => issue.open)
+          .reverse()
+          .map((issue) => [issue]),
+      );
     }
     if (command !== "issue") throw new Error(`Unexpected gh call: ${args.join(" ")}`);
     if (action === "create") {
@@ -68,6 +79,7 @@ function fakeGithub() {
         title: args[args.indexOf("--title") + 1],
         body: stdin,
         labels: [{ name: "catalog-break" }, { name: "automation" }],
+        assignees: valuesFor(args, "--assignee"),
       });
       return `https://example.org/issues/${issue.number}\n`;
     }
@@ -81,16 +93,25 @@ function fakeGithub() {
         if (args[4] === "comments") return JSON.stringify({ comments: issue.comments });
         break;
       case "edit":
-        expect(args.slice(-2)).toEqual(["--body-file", "-"]);
+        expect(valuesFor(args, "--body-file")).toEqual(["-"]);
         issue.title = args[args.indexOf("--title") + 1] ?? issue.title;
         issue.body = stdin!;
+        for (const name of valuesFor(args, "--add-label")) {
+          if (!issue.labels.some((label) => label.name === name)) issue.labels.push({ name });
+        }
+        issue.assignees = [...new Set([...issue.assignees, ...valuesFor(args, "--add-assignee")])];
         return "";
       case "comment":
         expect(args.slice(-2)).toEqual(["--body-file", "-"]);
         issue.comments.push({ body: stdin! });
         return "";
       case "close":
-        expect(args.slice(-2)).toEqual(["--reason", "completed"]);
+        if (!["completed", "duplicate"].includes(args[4] ?? "")) {
+          throw new Error(`Unexpected close reason: ${args.join(" ")}`);
+        }
+        if (args[4] === "duplicate") {
+          issue.duplicateOf = Number(valuesFor(args, "--duplicate-of")[0]);
+        }
         issue.open = false;
         return "";
     }
@@ -107,10 +128,16 @@ describe("catalog incident reporting", () => {
     expect(issues[0]?.title).toBe("[catalog-break] command-code@1.93.7 — model extraction failed");
     // An old report may not have labels; its title still identifies it.
     issues[0]!.labels = [];
+    issues[0]!.assignees = [];
     reportCatalogBreak(gh, { ...failure, now: new Date("2026-12-04T12:00:00.000Z") });
 
     expect(issues).toHaveLength(1);
     expect(issues[0]?.comments).toEqual([]);
+    expect(issues[0]?.labels.map(({ name }) => name).sort()).toEqual([
+      "automation",
+      "catalog-break",
+    ]);
+    expect(issues[0]?.assignees).toContain("BrainerVirus");
     expect(parseCatalogBreakState(issues[0]!.body)).toMatchObject({
       consecutive: 2,
       firstSeen: "2026-12-04T06:00:00.000Z",
@@ -160,13 +187,96 @@ describe("catalog incident reporting", () => {
     expect(issues[0]?.comments).toHaveLength(1);
   });
 
-  test("Given an unlabeled legacy issue, when extraction fails, then it becomes the tracked issue", () => {
-    const { gh, issues, seed } = fakeGithub();
+  test("Given an unlabeled legacy issue, when extraction fails, then it is adopted and its labels are verified", () => {
+    const { gh, calls, issues, seed } = fakeGithub();
     const issue = seed();
     reportCatalogBreak(gh, failure);
     expect(issues).toHaveLength(1);
     expect(issue.comments).toHaveLength(0);
     expect(parseCatalogBreakState(issue.body)).toMatchObject({ consecutive: 1 });
+    expect(issue.labels.map(({ name }) => name).sort()).toEqual(["automation", "catalog-break"]);
+    expect(issue.assignees).toContain("BrainerVirus");
+    expect(calls.slice(-2).map(({ args }) => args[1])).toEqual(["edit", "view"]);
+  });
+
+  test("Given an edited issue is missing a required label, when it is verified, then the reporter fails visibly", () => {
+    const { gh, seed } = fakeGithub();
+    const issue = seed();
+    const omitLabel: GhRunner = (args, stdin) => {
+      if (args[1] === "view") issue.labels = [{ name: "automation" }];
+      return gh(args, stdin);
+    };
+    expect(() => reportCatalogBreak(omitLabel, failure)).toThrow("missing labels: catalog-break");
+  });
+
+  test("Given duplicate incidents, when reporting again, then only the matching tracked incident remains open", () => {
+    const { gh, seed, issues } = fakeGithub();
+    reportCatalogBreak(gh, failure);
+    const survivor = issues[0]!;
+    const tracked = seed({
+      body: renderCatalogBreakBody({ ...failure, error: "Unexpected token" }),
+    });
+    const legacy = seed();
+    const pullRequest = seed({ pull_request: {} });
+    const unrelated = seed({ title: "Question about catalog-break" });
+
+    reportCatalogBreak(gh, failure);
+    expect(issues.filter((issue) => issue.open).map(({ number }) => number)).toEqual([
+      survivor.number,
+      pullRequest.number,
+      unrelated.number,
+    ]);
+    expect(parseCatalogBreakState(survivor.body)).toMatchObject({ consecutive: 2 });
+    expect(survivor.comments).toHaveLength(0);
+    for (const issue of [tracked, legacy]) {
+      expect(issue.duplicateOf).toBe(survivor.number);
+      expect(issue.comments).toHaveLength(1);
+      expect(issue.comments[0]?.body).toContain(`#${survivor.number}`);
+    }
+  });
+
+  test("Given a duplicate close fails, when reporting retries, then the duplicate closes without another redirect comment", () => {
+    const { gh, seed, issues } = fakeGithub();
+    reportCatalogBreak(gh, failure);
+    const duplicate = seed();
+    const noClose: GhRunner = (args, stdin) => {
+      if (args[1] === "close") throw new Error("close failed");
+      return gh(args, stdin);
+    };
+    expect(() => reportCatalogBreak(noClose, failure)).toThrow("close failed");
+    reportCatalogBreak(gh, failure);
+    expect(issues.filter((issue) => issue.open)).toEqual([issues[0]]);
+    expect(duplicate.comments).toHaveLength(1);
+  });
+
+  test("Given a long changed error, when the reporter comments and edits, then both retain the full diagnostic", () => {
+    const { gh, issues } = fakeGithub();
+    reportCatalogBreak(gh, failure);
+    const error = `Unexpected token\n${"line of output\n".repeat(4_250)}End of error \`$R\``;
+    expect(error.length).toBeGreaterThan(60_000);
+    reportCatalogBreak(gh, { ...failure, error });
+    expect(issues[0]?.body).toContain(error);
+    expect(issues[0]?.comments[0]?.body).toContain(error);
+  });
+
+  test("Given an oversized error, when reporting recurs, then both payloads fit with the exact omission count and keep their tracking markers", () => {
+    const { gh, issues } = fakeGithub();
+    reportCatalogBreak(gh, failure);
+    const heading = "Unexpected token\n";
+    const error = `${heading}${"x".repeat(70_000)}`;
+    reportCatalogBreak(gh, { ...failure, error });
+    const issue = issues[0]!;
+    for (const text of [issue.body, issue.comments[0]!.body]) {
+      expect(text.length).toBeLessThanOrEqual(65_536);
+      const match = text.match(/Unexpected token\n(x+)\n\[truncated: (\d+) chars omitted\]/);
+      expect(match).not.toBeNull();
+      expect(match![1]!.length + Number(match![2])).toBe(70_000);
+      expect(match![1]!.length).toBeGreaterThan(60_000);
+    }
+    expect(parseCatalogBreakState(issue.body)).toMatchObject({ consecutive: 1 });
+    reportCatalogBreak(gh, { ...failure, error });
+    expect(issue.comments).toHaveLength(1);
+    expect(parseCatalogBreakState(issue.body)).toMatchObject({ consecutive: 2 });
   });
 
   test("Given GitHub creates an issue but omits a label, when labels are verified, then reporting surfaces the omission", () => {

@@ -158,9 +158,10 @@ Issue title format:
 When extraction fails:
 
 1. Fingerprint the Command Code version and normalized error signature (ignoring timestamps, absolute paths, and whitespace variation). Track the fingerprint, version, first/last sightings, and consecutive count in a hidden `<!-- cc-alert-state:{...} -->` marker in the issue body.
-2. With no matching open issue, create one assigned to `BrainerVirus` and verify that both `catalog-break` and `automation` were applied. Otherwise, use the tracked issue or adopt the newest matching legacy issue.
+2. With no matching open issue, create one. Otherwise, prefer an issue already tracking the current fingerprint, then any tracked issue, then the newest matching legacy issue. Create or edit the issue with assignee `BrainerVirus` and labels `catalog-break` and `automation`; verify both labels afterward.
 3. A repeated fingerprint edits the body and increments the count without a comment. A different fingerprint resets the count and first-seen time, updates the same issue's title and body, and adds one comment identifying the change.
-4. The body includes the failed version and tarball URL, the extractor's stderr (up to 4,000 characters), `extractor-regression` or `transient` classification, the fingerprint and sightings, the last-good bundled version and age, a likely cause and troubleshooting checklist, and a link to the failed run. Failed extraction does not publish an npm release.
+4. Close any other matching open issues as duplicates, leaving a comment that points to the surviving issue.
+5. The body includes the failed version and tarball URL, the extractor's stderr, `extractor-regression` or `transient` classification, the fingerprint and sightings, the last-good bundled version and age, a likely cause and troubleshooting checklist, and a link to the failed run. The issue body and recurrence comment preserve the full diagnostic unless it would exceed GitHub's 65,536-character limit; if so, they show `[truncated: N chars omitted]`. Failed extraction does not publish an npm release.
 
 Successful extraction closes every matching open issue, including unlabeled legacy duplicates, with a comment referencing the checkout commit that proved recovery and its latest reachable release tag (when present). The tag is not a promise that a new release has been published.
 
@@ -245,9 +246,10 @@ Commit **extracted snapshots** (model JSON + expected counts/errors), not the pr
 
 | Secret | Purpose |
 |---|---|
-| `NPMJS` | npm **Automation** token, mapped to `NPM_TOKEN` and `NODE_AUTH_TOKEN`; publishes the plugin package (`brainervirus`) |
 | `RELEASE_SYNC_TOKEN` | PAT; opens bot PRs so CI runs on the branch, and pushes the post-release sync branch |
 | `GITHUB_TOKEN` | workflow default; alone it cannot start CI on bot-opened PRs |
+
+`release.yml` publishes using npm trusted publishing (OIDC) with `id-token: write`. Do not set `registry-url` on `setup-node` or store an npm publishing token. Configure the trusted publisher for `BrainerVirus/opencode-commandcode` and `release.yml` with `scripts/setup-npm-trusted-publishing.sh`; it uses npm's `--allow-publish` and verifies the `createPackage` permission.
 
 One PR path only.
 
@@ -287,7 +289,7 @@ Same sequence as the identity spec. Phase 1 (A) must refresh `models.json` befor
 ### Phase D — npm publish wiring
 
 1. Rename package to `@brainervirus/commandcode-go-opencode-provider` (shipped at 0.5.0; renamed to `@brainervirus/opencode-commandcode` at 0.6.0).
-2. Store `NPM_TOKEN` (npm user `brainervirus`) as a GitHub Actions secret; `publishConfig.access: public`.
+2. Set `publishConfig.access: public`. Publishing now uses npm trusted publishing as described above.
 3. Enable publish + GitHub Release in the workflow.
 4. Document the bare unpinned package name and explicit-version pinning.
 
@@ -298,7 +300,7 @@ When writing implementation plans, split so each plan ships something usable:
 1. **Unblock** — identity Phase 1 / CI Phase A (OpenCode works on current Command Code without the CLI).
 2. **Watch + notify** — CI Phases B–C (cron, issues; works without npm).
 3. **Identity** — reasoning flags shipped; favorites/alias migration and `(new)` badges did not (see identity spec non-goals). Independent of CI after the bundle exists.
-4. **Publish** — CI Phase D (`@brainervirus/commandcode-go-opencode-provider` + `NPMJS` secret on the GitHub repo). Local `npm whoami` does not publish from Actions. The package was renamed to `@brainervirus/opencode-commandcode` at 0.6.0.
+4. **Publish** — CI Phase D introduced package publishing from Actions. The package was renamed to `@brainervirus/opencode-commandcode` at 0.6.0; the workflow now authenticates with OIDC.
 
 Do not block Plan 1 on npm publishing.
 

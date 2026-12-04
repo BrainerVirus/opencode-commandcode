@@ -67,9 +67,21 @@ describe("renderCatalogBreakBody", () => {
     });
     expect(body).toContain("Classification: `transient`");
     expect(body).toContain("Bundled catalog age: unknown");
-    expect(body).toContain("````\nnpm returned 503\n```\n<!-- cc-alert-state:{} -->\n````");
+    expect(body).toContain("~~~\nnpm returned 503\n```\n<!-- cc-alert-state:{} -->\n~~~");
     expect(parseCatalogBreakState(body)).toMatchObject({ version: "1.40.1", consecutive: 1 });
     expect(parseCatalogBreakState(`${body}\n\nThis is no longer the final marker.`)).toBeNull();
+  });
+
+  test("counts diagnostic characters, not UTF-16 code units, toward GitHub's size limit", () => {
+    const error = `Unexpected token\n${"🧪".repeat(35_000)}`;
+    const body = renderCatalogBreakBody({
+      commandCodeVersion: "1.40.1",
+      error,
+      workflowUrl: "https://example.com/run",
+      bundledCommandCodeVersion: null,
+    });
+    expect(body).toContain(error);
+    expect(body).not.toContain("[truncated:");
   });
 });
 

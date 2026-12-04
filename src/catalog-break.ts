@@ -81,12 +81,52 @@ export function parseCatalogBreakState(body: string): CatalogBreakState | null {
   }
 }
 
-function errorBlock(error: string, limit: number): string[] {
-  const text = error.slice(0, limit);
-  const fence = "`".repeat(
-    Math.max(3, ...Array.from(text.matchAll(/`+/g), ([run]) => run.length + 1)),
-  );
-  return [fence, text, fence];
+const GITHUB_BODY_LIMIT = 65_536;
+
+function characterCount(text: string): number {
+  let count = 0;
+  for (const _ of text) count++;
+  return count;
+}
+
+function errorBlock(text: string): string {
+  let backticks = 3;
+  let tildes = 3;
+  for (const [run] of text.matchAll(/`+|~+/g)) {
+    if (run.startsWith("`")) backticks = Math.max(backticks, run.length + 1);
+    else tildes = Math.max(tildes, run.length + 1);
+  }
+  const fence = backticks <= tildes ? "`".repeat(backticks) : "~".repeat(tildes);
+  return `${fence}\n${text}\n${fence}`;
+}
+
+function withErrorBlock(before: string[], error: string, after: string[]): string {
+  const format = (text: string) => [...before, errorBlock(text), ...after].join("\n");
+  const chars = Array.from(error);
+  if (chars.length <= GITHUB_BODY_LIMIT) {
+    const full = format(error);
+    if (characterCount(full) <= GITHUB_BODY_LIMIT) return full;
+  }
+
+  // Fit the longest prefix without cutting a Unicode character or removing
+  // surrounding Markdown and state markers. Count omitted code points.
+  let low = 0;
+  let high = Math.min(chars.length - 1, GITHUB_BODY_LIMIT);
+  let best: string | undefined;
+  while (low <= high) {
+    const count = Math.floor((low + high) / 2);
+    const clipped = `${chars.slice(0, count).join("")}\n[truncated: ${chars.length - count} chars omitted]`;
+    const body = format(clipped);
+    if (characterCount(body) <= GITHUB_BODY_LIMIT) {
+      best = body;
+      low = count + 1;
+    } else {
+      high = count - 1;
+    }
+  }
+  if (best === undefined)
+    throw new Error("Catalog-break issue metadata exceeds GitHub's body limit");
+  return best;
 }
 
 export function renderCatalogBreakBody(input: {
@@ -121,42 +161,45 @@ export function renderCatalogBreakBody(input: {
   const age = Number.isFinite(generatedAt)
     ? `${Math.max(0, Math.floor((now.getTime() - generatedAt) / 3_600_000))} hours (generated at ${input.bundledGeneratedAt})`
     : "unknown";
-  const lines = [
-    `Model catalog extraction failed for \`command-code@${version}\`.`,
-    "",
-    "## Diagnosis",
-    "",
-    `- Fingerprint: \`${state.fingerprint}\``,
-    `- Classification: \`${kind}\``,
-    `- Consecutive failures: **${state.consecutive}**`,
-    `- First seen: ${state.firstSeen}`,
-    `- Last seen: ${state.lastSeen}`,
-    `- Tarball: https://registry.npmjs.org/command-code/-/command-code-${version}.tgz`,
-    `- Bundled catalog: \`command-code@${bundled}\``,
-    `- Bundled catalog age: ${age}`,
-    `- Likely cause: ${likelyCause}`,
-    "",
-    "## Error",
-    "",
-    ...errorBlock(input.error, 4000),
-    "",
-    "## Workflow",
-    "",
-    input.workflowUrl,
-    "",
-    "## Still serving",
-    "",
-    `Bundled catalog is still \`command-code@${bundled}\`. No npm release was published.`,
-    "",
-    "## Manual fix",
-    "",
-    "- [ ] Check extraction anchors in `src/catalog.ts`",
-    "- [ ] Add/adjust unit fixtures under `tests/fixtures/command-code/`",
-    "- [ ] Re-run **Catalog sync** with `force=true`",
-    "",
-    renderCatalogBreakState(state),
-  ];
-  return lines.join("\n");
+  return withErrorBlock(
+    [
+      `Model catalog extraction failed for \`command-code@${version}\`.`,
+      "",
+      "## Diagnosis",
+      "",
+      `- Fingerprint: \`${state.fingerprint}\``,
+      `- Classification: \`${kind}\``,
+      `- Consecutive failures: **${state.consecutive}**`,
+      `- First seen: ${state.firstSeen}`,
+      `- Last seen: ${state.lastSeen}`,
+      `- Tarball: https://registry.npmjs.org/command-code/-/command-code-${version}.tgz`,
+      `- Bundled catalog: \`command-code@${bundled}\``,
+      `- Bundled catalog age: ${age}`,
+      `- Likely cause: ${likelyCause}`,
+      "",
+      "## Error",
+      "",
+    ],
+    input.error,
+    [
+      "",
+      "## Workflow",
+      "",
+      input.workflowUrl,
+      "",
+      "## Still serving",
+      "",
+      `Bundled catalog is still \`command-code@${bundled}\`. No npm release was published.`,
+      "",
+      "## Manual fix",
+      "",
+      "- [ ] Check extraction anchors in `src/catalog.ts`",
+      "- [ ] Add/adjust unit fixtures under `tests/fixtures/command-code/`",
+      "- [ ] Re-run **Catalog sync** with `force=true`",
+      "",
+      renderCatalogBreakState(state),
+    ],
+  );
 }
 
 export function catalogBreakRecurrenceComment(input: {
@@ -164,14 +207,18 @@ export function catalogBreakRecurrenceComment(input: {
   previousFingerprint: string;
   version: string;
   error: string;
+  marker?: string;
 }): string {
-  return [
-    `A different catalog failure signature was observed for \`command-code@${input.version}\`.`,
-    "",
-    `New fingerprint: \`${input.fingerprint}\`. Previous fingerprint: \`${input.previousFingerprint}\`.`,
-    "",
-    ...errorBlock(input.error, 2000),
-  ].join("\n");
+  return withErrorBlock(
+    [
+      `A different catalog failure signature was observed for \`command-code@${input.version}\`.`,
+      "",
+      `New fingerprint: \`${input.fingerprint}\`. Previous fingerprint: \`${input.previousFingerprint}\`.`,
+      "",
+    ],
+    input.error,
+    input.marker ? ["", input.marker] : [],
+  );
 }
 
 export function catalogBreakResolvedComment(input: { commit: string; tag: string | null }): string {

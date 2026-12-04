@@ -23,6 +23,7 @@ export function githubCli(cwd: string): GhRunner {
 }
 
 const LABELS = [CATALOG_BREAK_LABEL, "automation"];
+const ASSIGNEE = "BrainerVirus";
 const TITLE = /^\[catalog-break\] command-code@\S+ — model extraction failed$/;
 
 type OpenIssue = { number: number; title: string; body: string | null; pull_request?: object };
@@ -49,8 +50,16 @@ function commentOnce(gh: GhRunner, issue: string, body: string, marker?: string)
     marker ? existing.trimEnd().endsWith(`\n${marker}`) : existing.trim() === body,
   );
   if (!exists) {
-    gh(["issue", "comment", issue, "--body-file", "-"], marker ? `${body}\n\n${marker}` : body);
+    gh(["issue", "comment", issue, "--body-file", "-"], body);
   }
+}
+
+function verifyLabels(gh: GhRunner, issue: string): void {
+  const result = gh(["issue", "view", issue, "--json", "labels"]);
+  const { labels } = JSON.parse(result) as { labels: Array<{ name: string }> };
+  const missing = LABELS.filter((name) => !labels.some((label) => label.name === name));
+  if (missing.length)
+    throw new Error(`Catalog-break issue ${issue} is missing labels: ${missing.join(", ")}`);
 }
 
 export function reportCatalogBreak(gh: GhRunner, input: Failure): void {
@@ -63,8 +72,10 @@ export function reportCatalogBreak(gh: GhRunner, input: Failure): void {
     issue,
     state: parseCatalogBreakState(issue.body ?? ""),
   }));
-  // Prefer a tracked incident; if none exists, adopt the newest legacy issue.
-  const current = open.find(({ state }) => state !== null) ?? open[0];
+  const current =
+    open.find(({ state }) => state?.fingerprint === fingerprint) ??
+    open.find(({ state }) => state !== null) ??
+    open[0];
   const previous = current?.state;
   const repeated = previous?.fingerprint === fingerprint;
   const state = {
@@ -87,16 +98,12 @@ export function reportCatalogBreak(gh: GhRunner, input: Failure): void {
         "-",
         ...LABELS.flatMap((label) => ["--label", label]),
         "--assignee",
-        "BrainerVirus",
+        ASSIGNEE,
       ],
       body,
     ).trim();
     if (!issue) throw new Error("gh issue create did not return the catalog-break issue URL");
-    const result = gh(["issue", "view", issue, "--json", "labels"]);
-    const { labels } = JSON.parse(result) as { labels: Array<{ name: string }> };
-    const missing = LABELS.filter((name) => !labels.some((label) => label.name === name));
-    if (missing.length)
-      throw new Error(`Catalog-break issue ${issue} is missing labels: ${missing.join(", ")}`);
+    verifyLabels(gh, issue);
     return;
   }
 
@@ -110,10 +117,37 @@ export function reportCatalogBreak(gh: GhRunner, input: Failure): void {
       previousFingerprint: previous.fingerprint,
       version,
       error: input.error,
+      marker,
     });
     commentOnce(gh, issue, comment, marker);
   }
-  gh(["issue", "edit", issue, "--title", title, "--body-file", "-"], body);
+  gh(
+    [
+      "issue",
+      "edit",
+      issue,
+      "--title",
+      title,
+      "--body-file",
+      "-",
+      ...LABELS.flatMap((label) => ["--add-label", label]),
+      "--add-assignee",
+      ASSIGNEE,
+    ],
+    body,
+  );
+  verifyLabels(gh, issue);
+
+  for (const { issue: duplicate } of open) {
+    if (duplicate.number === current.issue.number) continue;
+    const number = String(duplicate.number);
+    commentOnce(
+      gh,
+      number,
+      `Closing this duplicate catalog-break report. Follow #${issue} for updates.`,
+    );
+    gh(["issue", "close", number, "--reason", "duplicate", "--duplicate-of", issue]);
+  }
 }
 
 export function resolveCatalogBreaks(gh: GhRunner, input: Recovery): void {
