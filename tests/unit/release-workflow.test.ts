@@ -21,8 +21,6 @@ const ROOT = join(import.meta.dir, "../..");
 const read = (rel: string) => readFileSync(join(ROOT, rel), "utf-8");
 const json = <T>(rel: string) => JSON.parse(read(rel)) as T;
 
-const NPMJS = "${{ secrets.NPMJS }}";
-
 describe("CHANGELOG.md", () => {
   test("records shipped versions under Keep a Changelog headings", () => {
     const log = read("CHANGELOG.md");
@@ -99,9 +97,10 @@ describe("ci.yml", () => {
 });
 
 describe("release.yml", () => {
-  test("runs semantic-release on main with the workit npm token mapping", () => {
+  test("runs semantic-release on main with OIDC trusted publishing", () => {
     const wf = Bun.YAML.parse(read(".github/workflows/release.yml")) as {
       on: { push?: { branches?: string[] } };
+      permissions?: Record<string, string>;
       jobs: {
         release: {
           name?: string;
@@ -117,8 +116,10 @@ describe("release.yml", () => {
     };
     expect(wf.on.push?.branches).toContain("main");
     expect(wf.jobs.release.name).toBe("semantic-release");
+    expect(wf.permissions?.["id-token"]).toBe("write");
     const setupNode = wf.jobs.release.steps.find((s) => s.uses?.startsWith("actions/setup-node"));
-    expect(setupNode?.with?.["registry-url"]).toBe("https://registry.npmjs.org");
+    // registry-url writes an .npmrc with NODE_AUTH_TOKEN, which disables OIDC.
+    expect(setupNode?.with?.["registry-url"]).toBeUndefined();
     const names = wf.jobs.release.steps.map((s) => s.name ?? "");
     expect(names.indexOf("Verify release candidate")).toBeGreaterThan(-1);
     expect(names.indexOf("Release")).toBeGreaterThan(names.indexOf("Verify release candidate"));
@@ -127,8 +128,10 @@ describe("release.yml", () => {
     );
     const release = wf.jobs.release.steps.find((s) => s.name === "Release");
     expect(release?.run).toContain("npx semantic-release");
-    expect(release?.env?.NPM_TOKEN).toBe(NPMJS);
-    expect(release?.env?.NODE_AUTH_TOKEN).toBe(NPMJS);
+    expect(release?.env?.NPM_TOKEN).toBeUndefined();
+    expect(release?.env?.NODE_AUTH_TOKEN).toBeUndefined();
+    expect(release?.env?.GITHUB_TOKEN).toBe("${{ secrets.GITHUB_TOKEN }}");
+    expect(read("release.config.cjs")).toContain('assignees: ["BrainerVirus"]');
     const blob = wf.jobs.release.steps.map((s) => s.run ?? "").join("\n");
     expect(blob).not.toContain("publish-if-needed");
     const sync = wf.jobs.release.steps.find((s) => s.name === "Sync release manifests to main");
