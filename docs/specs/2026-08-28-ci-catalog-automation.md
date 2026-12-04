@@ -179,9 +179,10 @@ If the version is still not visible, the watchdog creates or updates one open
 `automation` and assigned to `BrainerVirus`. The issue records the tag, elapsed
 time, last registry result, workflow run, and what to check next. Watchdog jobs
 run one at a time so concurrent workflow runs do not race to create it. When npm
-serves the checked version, the watchdog closes open `[release-stalled]` issues
-with a comment naming the version it verified. A timeout fails only the
-watchdog job: it does not gate or roll back publishing or manifest sync.
+serves the checked version, the watchdog comments on and closes only open
+`[release-stalled] <package>@<version>` issues matching that exact package and
+version. Alerts for other versions stay open. A timeout fails only the watchdog
+job: it does not gate or roll back publishing or manifest sync.
 
 ## npm Release Policy
 

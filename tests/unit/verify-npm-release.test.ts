@@ -5,7 +5,7 @@ const packageName = "@brainervirus/opencode-commandcode";
 const version = "1.2.3";
 const title = "[release-stalled] @brainervirus/opencode-commandcode@1.2.3";
 
-test("Given open stalled issues, when npm immediately serves the tag, then it comments and closes them", async () => {
+test("Given open stalled issues for different versions, when npm serves one version, then it comments on and closes only that version's issues", async () => {
   const calls: Array<{ args: readonly string[]; body?: string }> = [];
   const urls: string[] = [];
   const result = await waitForNpmVersion({
@@ -21,13 +21,12 @@ test("Given open stalled issues, when npm immediately serves the tag, then it co
         [
           { number: 10, title },
           { number: 11, title: "Unrelated issue" },
-          {
-            number: 12,
-            title: "[release-stalled] @brainervirus/opencode-commandcode@1.2.2",
-            pull_request: {},
-          },
+          { number: 12, title, pull_request: {} },
         ],
-        [{ number: 13, title: "[release-stalled] @brainervirus/opencode-commandcode@1.2.1" }],
+        [
+          { number: 13, title: "[release-stalled] @brainervirus/opencode-commandcode@1.2.30" },
+          { number: 14, title },
+        ],
       ]);
     },
     sleep: async () => {
@@ -40,8 +39,8 @@ test("Given open stalled issues, when npm immediately serves the tag, then it co
   expect(calls.slice(1).map(({ args }) => args)).toEqual([
     ["issue", "comment", "10", "--body-file", "-"],
     ["issue", "close", "10", "--reason", "completed"],
-    ["issue", "comment", "13", "--body-file", "-"],
-    ["issue", "close", "13", "--reason", "completed"],
+    ["issue", "comment", "14", "--body-file", "-"],
+    ["issue", "close", "14", "--reason", "completed"],
   ]);
   expect(calls[1].body).toContain("npm now serves @brainervirus/opencode-commandcode@1.2.3");
   expect(calls[3].body).toContain("npm now serves @brainervirus/opencode-commandcode@1.2.3");
@@ -138,7 +137,9 @@ test("Given repeated 404s, when the watchdog times out twice and later sees a 20
     registryStatus = 200;
     expect(await waitForNpmVersion(options)).toBe(true);
     expect(attempts).toBe(7);
-    expect(openIssues).toEqual([]);
+    expect(openIssues).toEqual([
+      { number: 7, title: "[release-stalled] @brainervirus/opencode-commandcode@1.2.2" },
+    ]);
     expect(writes).toContainEqual({
       args: ["issue", "comment", "42", "--body-file", "-"],
       body: "Resolved: npm now serves @brainervirus/opencode-commandcode@1.2.3.",

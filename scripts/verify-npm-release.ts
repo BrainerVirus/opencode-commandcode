@@ -6,7 +6,6 @@ import { githubCli, type GhRunner } from "../src/catalog-break-reporter.js";
 
 const ROOT = join(import.meta.dir, "..");
 const LABEL = "release-stalled";
-const ISSUE_PREFIX = `[${LABEL}] `;
 const LABELS = `${LABEL},automation`;
 const ASSIGNEE = "BrainerVirus";
 const liveGh = githubCli(ROOT);
@@ -15,7 +14,11 @@ const defaultSleep = (ms: number): Promise<void> =>
 
 type OpenIssue = { number: number; title: string; pull_request?: object };
 
-function openStalledIssues(gh: GhRunner): OpenIssue[] {
+function stalledIssueTitle(release: string): string {
+  return `[${LABEL}] ${release}`;
+}
+
+function openStalledIssues(gh: GhRunner, title: string): OpenIssue[] {
   const pages = gh([
     "api",
     "repos/{owner}/{repo}/issues?state=open&per_page=100",
@@ -24,11 +27,11 @@ function openStalledIssues(gh: GhRunner): OpenIssue[] {
   ]);
   return (JSON.parse(pages) as OpenIssue[][])
     .flat()
-    .filter((issue) => !issue.pull_request && issue.title.startsWith(ISSUE_PREFIX));
+    .filter((issue) => !issue.pull_request && issue.title === title);
 }
 
 function resolveStalledIssues(gh: GhRunner, release: string): void {
-  for (const { number } of openStalledIssues(gh)) {
+  for (const { number } of openStalledIssues(gh, stalledIssueTitle(release))) {
     const issue = String(number);
     gh(["issue", "comment", issue, "--body-file", "-"], `Resolved: npm now serves ${release}.`);
     gh(["issue", "close", issue, "--reason", "completed"]);
@@ -43,7 +46,7 @@ function workflowUrl(): string {
 }
 
 function reportStalledRelease(gh: GhRunner, title: string, body: string): void {
-  const [existing, ...duplicates] = openStalledIssues(gh).filter((issue) => issue.title === title);
+  const [existing, ...duplicates] = openStalledIssues(gh, title);
   if (!existing) {
     gh(
       [
@@ -125,7 +128,7 @@ export async function waitForNpmVersion({
 
   reportStalledRelease(
     gh,
-    `${ISSUE_PREFIX}${release}`,
+    stalledIssueTitle(release),
     [
       `npm did not return HTTP 200 for the tagged release after ${elapsedMs()} ms.`,
       "",
