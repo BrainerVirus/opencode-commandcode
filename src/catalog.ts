@@ -944,7 +944,7 @@ export const MODELS_API_URL = "https://api.commandcode.ai/provider/v1/models";
  * CLI catalog has not picked up yet, or a SKU the CLI lists under a different id).
  * Each row carries the fields the CLI extraction would have provided, so the
  * availability filter retains them with real metadata instead of dropping them.
- * The `cost` field is intentionally absent — official docs / models.dev fill it
+ * The `cost` field is intentionally absent - official docs / models.dev fill it
  * during sync, exactly as for CLI-derived entries.
  */
 export type ApiOnlyModel = Omit<SnEntry, "spec"> & {

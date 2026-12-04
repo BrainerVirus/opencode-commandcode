@@ -1,65 +1,65 @@
 # Fork: @brainervirus/opencode-commandcode (catalog fix)
 
-Локальный форк с патчем каталога моделей Command Code.
+Local fork carrying the Command Code catalog fix for opencode.
 
-## Что сломалось upstream
+## What broke upstream
 
-`command-code@1.94.0` изменил форму минифицированного бандла: enum провайдеров теперь
-определяется инлайн-объектом `X_=(Q_={ANTHROPIC:"anthropic",...}).VERCEL_AI_GATEWAY`
-вместо `Wt={...}` / `Bi={...}`, которые распознавал экстрактор. Из-за этого
-`bun run sync -- --remote` падал с `Could not evaluate model catalog: Q_ is not defined`,
-CI-синк не публиковал обновления с 2 декабря (issues #333–#339), и плагин
-застрял на каталоге из `command-code@1.93.4` (105 моделей от 26.11.2026).
+`command-code@1.94.0` changed the minified bundle shape: the provider enum is now
+defined as an inline IIFE object `X_=(Q_={ANTHROPIC:"anthropic",...}).VERCEL_AI_GATEWAY`
+instead of the previously recognized `Wt={...}` / `Bi={...}` forms. Because of that,
+`bun run sync -- --remote` failed with `Could not evaluate model catalog: Q_ is not defined`,
+the CI sync has not published updates since Dec 2 (issues #333-#339), and the plugin
+stayed on the `command-code@1.93.4` catalog (105 models from 2026-11-26).
 
-## Патч
+## The patch
 
 `src/catalog.ts`:
-1. **`extractEnumBindings()`** — новый экстрактор: собирает инлайн `X_=(Q_={...}).K`
-   биндинги перед каталогом и подкладывает объект в eval-контекст
-   (`Q_`, `Q_Context` и внешний `X_`). Форма — одиночная скобка `=\(Inner={...})`,
-   вложенный `\(Outer=(Inner={...}))`.
-2. **`buildEvalContext()`** — биндинги enum-ов применяются ДО `extractStringBindings()`.
-3. **`API_ONLY_MODELS`** — 5 SKU, которых нет в бандле CLI 1.94.0, но они отданы
-   provider API (`recursive/flint-v1.1:free`, `minimax/minimax-m4`,
+1. **`extractEnumBindings()`** - new extractor: collects inline `X_=(Q_={...}).K`
+   bindings before the catalog and joins the object into the eval context
+   (`Q_`, `Q_Context`, and the outer `X_`). The real-world form is a single
+   paren `=\(Inner={...})`, not `\(Outer=(Inner={...}))`.
+2. **`buildEvalContext()`** - enum bindings are applied BEFORE
+   `extractStringBindings()` so string aliases resolve on top of them.
+3. **`API_ONLY_MODELS`** - 5 SKUs the live provider API serves but the CLI 1.94.0
+   bundle does not list (`recursive/flint-v1.1:free`, `minimax/minimax-m4`,
    `thinkingmachines/inkling-2-small`, `reflection/beam-contributor:free`,
-   `subquadratic/subq-savant-1.4`). Вливаются в каталог до фильтра availability.
-4. Манифест: 111 моделей из command-code@1.94.0 (retired: flint-v1.0, Step-5-Preview).
+   `subquadratic/subq-savant-1.4`). Merged into the catalog before the
+   availability filter.
+4. Regenerated artifacts: `models.json` - 111 models from `command-code@1.94.0`,
+   costs from the official Command Code docs + models.dev; retired
+   `recursive/flint-v1.0:free` and `stepfun/Step-5-Preview` are gone.
 
-## Как пересобрать
+Checks: `bun test tests/unit/` -> 268 pass (6 fail - pre-existing, confirmed on a
+clean HEAD worktree: `bun` not on the tests' PATH, POSIX paths in `pluginStateDir`,
+`verify:release-candidate` is environment-dependent); `typecheck` / `lint` /
+`format:check` are green; `bun run build` produces `dist/plugin.js` (231 KB).
 
-```sh
-bun install
-bun run sync -- --remote    # models.json / manifest.json / _version.txt
-bun run build               # dist/plugin.js
-bun test tests/unit/catalog*.ts   # 85 pass (только каталог-тесты)
-bun run typecheck && bun run lint && bun run format:check
-```
-
-`bun test tests/unit/` целиком: 6 падений — **pre-existing** (проверено на чистом
-HEAD-worktree: `bun` не в PATH у тестов, POSIX/Windows-пути в `pluginStateDir`,
-`verify:release-candidate`/`verify-manifest-version` — зависят от окружения, не от патча).
-
-## Конфигурация OpenCode (V2, `~/.config/opencode/opencode.jsonc`)
+## OpenCode configuration (V2, `~/.config/opencode/opencode.jsonc`)
 
 ```jsonc
 {
   "plugins": [
-    {
-      "package": "@brainervirus/opencode-commandcode",
-      "options": {}
-    },
-    "file:///W:/Repositories/opencode-commandcode"
+    "file:///W:/Repositories/opencode-commandcode",
+    "-@brainervirus/opencode-commandcode"
   ]
 }
 ```
 
-После сохранения OpenCode перезагружает плагины сам; если нет — `opencode reload`.
+The second entry disables the npm version (`-ID`) so its provider (105 models)
+does not overwrite the local one. To refresh the local catalog:
 
-## Примечания
+```sh
+cd W:\Repositories\opencode-commandcode
+bun run sync -- --remote
+bun run build
+opencode reload
+```
 
-- Ветка/PR в upstream: опционально, PR с фиксами `extractEnumBindings` +
-  `API_ONLY_MODELS` закроет catalog-break issues.
-- Модели-«двойники» (`*:free` + paid SKU) имеют отдельные id — не склеивать.
-- При обновлении `command-code` дальше 1.94.0 форма бандла может измениться снова:
-  проверить `bun run sync -- --remote` и при новом «X is not defined» расширить
-  `extractEnumBindings`/`extractStringBindings` под новую форму.
+## Notes
+
+- A PR with `extractEnumBindings` + `API_ONLY_MODELS` would close the upstream
+  catalog-break issues.
+- `*:free` and paid SKUs have distinct ids - do not merge them.
+- When `command-code` moves past 1.94.0 the bundle shape may change again:
+  rerun `bun run sync -- --remote` and extend `extractEnumBindings` /
+  `extractStringBindings` for any new "X is not defined" shape.
