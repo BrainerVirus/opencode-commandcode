@@ -36,7 +36,7 @@ Any branch that changes shipped behavior — `plugin.ts`, `index.ts`, `src/**`, 
 - `release.yml`: semantic-release on every push to `main` (npm publish + tag + GitHub Release), then opens the `chore(release): sync manifests` PR which also auto-merges.
 - `main` is protected (5 required checks). Never push to `main` — open a PR and let auto-merge handle it.
 - `workflow_dispatch` always runs a workflow from **`main`**, never a PR head. Dispatching does not test your branch.
-- Publishing uses **npm trusted publishing (OIDC)**: `release.yml` requests `id-token: write`, `setup-node` must not set `registry-url`, and no `NPM_TOKEN`/`NODE_AUTH_TOKEN` is used. Configure the package's trusted publisher for `BrainerVirus/opencode-commandcode` + `release.yml` with `scripts/setup-npm-trusted-publishing.sh`. Classic npm tokens were revoked on 2025-12-09 and granular write tokens expire within 90 days, so a stored token is not a durable fix.
+- Publishing uses **npm trusted publishing (OIDC)**: `release.yml` requests `id-token: write`, `setup-node` must not set `registry-url`, and no `NPM_TOKEN`/`NODE_AUTH_TOKEN` is used. Configure the package's trusted publisher for `BrainerVirus/opencode-commandcode` + `release.yml` with `scripts/setup-npm-trusted-publishing.sh` (requires npm with `--allow-publish`, 11.21.3+; the script falls back to `npx npm@11.21.3`). Classic npm tokens were revoked on 2025-12-09 and granular write tokens expire within 90 days, so a stored token is not a durable fix.
 - Secrets: `RELEASE_SYNC_TOKEN` (PAT; PRs opened with `GITHUB_TOKEN` do not trigger CI runs on their branch).
 
 ## Runtime weight + validation boundaries (2026-09-26: dist/plugin.js ~708KB after zod)

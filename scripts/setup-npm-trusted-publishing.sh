@@ -2,7 +2,8 @@
 # Configure npm trusted publishing (OIDC) for this package.
 #
 # Requirements:
-#   - npm >= 11.12 (the `npm trust` command)
+#   - npm with `npm trust` and `--allow-publish` (11.21.3+); older npm is
+#     detected and the script falls back to `npx npm@11.21.3`
 #   - a logged-in npm CLI (`npm login`)
 #   - gh authenticated with repo access
 #
@@ -26,6 +27,15 @@ fi
 
 say() { printf '%s\n' "$*"; }
 
+# npm 11.12.1 sends no permission flag and the registry rejects it with a
+# bare 400. 11.21.3+ adds --allow-publish; fall back to npx when the local
+# npm is older.
+trust=(npm trust)
+if ! npm trust github --help 2>&1 | grep -q -- '--allow-publish'; then
+  say "local npm lacks --allow-publish; using npx npm@11.21.3"
+  trust=(npx -y npm@11.21.3 trust)
+fi
+
 say "npm user: $(npm whoami)"
 say "package:  $PACKAGE"
 say "repo:     $REPO"
@@ -46,7 +56,7 @@ verify_trust() {
     say "ERROR: jq is required to verify the trusted publisher safely."
     return 1
   fi
-  if ! listing="$(npm trust list "$PACKAGE" --json "${otp_args[@]}" 2>&1)"; then
+  if ! listing="$("${trust[@]}" list "$PACKAGE" --json "${otp_args[@]}" 2>&1)"; then
     printf '%s\n' "$listing" >&2
     if grep -q 'EOTP' <<<"$listing"; then
       say ""
@@ -68,6 +78,7 @@ verify_trust() {
         and .repository == $repo
         and .file == $file
         and ((.environment // "") == "")
+        and (((.permissions // []) | index("createPackage")) != null)
       )
   ' <<<"$listing" >/dev/null; then
     say ""
@@ -81,7 +92,7 @@ verify_trust() {
 
 say "configuring trusted publisher..."
 set +e
-output="$(npm trust github "$PACKAGE" --file "$WORKFLOW" --repo "$REPO" --yes "${otp_args[@]}" 2>&1)"
+output="$("${trust[@]}" github "$PACKAGE" --file "$WORKFLOW" --repo "$REPO" --allow-publish --yes "${otp_args[@]}" 2>&1)"
 code=$?
 set -e
 printf '%s\n' "$output"
