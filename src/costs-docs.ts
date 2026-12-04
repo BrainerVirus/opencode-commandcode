@@ -160,6 +160,305 @@ export function applyDocCosts(
   return filled;
 }
 
+export const OFFICIAL_PRICING_URL = "https://commandcode.ai/docs/resources/pricing-limits";
+
+export type OfficialRates = {
+  input: number;
+  output: number;
+  cache_read?: number;
+  cache_write?: number;
+};
+
+export type OfficialTier = { context?: string; rates: OfficialRates };
+
+/** One model object embedded in the official pricing page (billed `rates`, never `listRates`). */
+export type OfficialModelRow = {
+  id: string;
+  name: string;
+  category?: string;
+  contextWindow?: number;
+  caps?: { text: boolean; vision: boolean; reasoning: boolean };
+  free: boolean;
+  deprecated: boolean;
+  tiers: OfficialTier[];
+};
+
+export type OfficialContextTier = OfficialRates & { tier: { type: "context"; size: number } };
+
+/** Decode and join the Next.js flight chunks (`self.__next_f.push([1,"..."])`) of a page. */
+export function extractNextFlight(html: string): string {
+  const chunks: string[] = [];
+  for (const match of html.matchAll(/self\.__next_f\.push\(\[1,("(?:[^"\\]|\\.)*")\]\)/g)) {
+    try {
+      const chunk: unknown = JSON.parse(match[1]!);
+      if (typeof chunk === "string") chunks.push(chunk);
+    } catch {
+      // skip a malformed chunk; the rows check below decides if the page parsed
+    }
+  }
+  return chunks.join("");
+}
+
+/** Return the balanced `[...]` / `{...}` span starting at `start`, skipping JSON strings. */
+function balancedSpan(text: string, start: number): string | undefined {
+  let depth = 0;
+  for (let i = start; i < text.length; i++) {
+    const ch = text[i];
+    if (ch === '"') {
+      for (i++; i < text.length && text[i] !== '"'; i++) {
+        if (text[i] === "\\") i++;
+      }
+    } else if (ch === "[" || ch === "{") {
+      depth++;
+    } else if (ch === "]" || ch === "}") {
+      depth--;
+      if (depth === 0) return text.slice(start, i + 1);
+    }
+  }
+  return undefined;
+}
+
+const finite = (value: unknown): value is number =>
+  typeof value === "number" && Number.isFinite(value);
+
+function parseRates(value: unknown): OfficialRates | undefined {
+  if (!value || typeof value !== "object") return undefined;
+  const raw = value as Record<string, unknown>;
+  if (!finite(raw.input) || !finite(raw.output)) return undefined;
+  const rates: OfficialRates = { input: raw.input, output: raw.output };
+  if (finite(raw.cacheRead)) rates.cache_read = raw.cacheRead;
+  if (finite(raw.cacheWrite)) rates.cache_write = raw.cacheWrite;
+  return rates;
+}
+
+function parseOfficialRow(value: unknown): OfficialModelRow | undefined {
+  if (!value || typeof value !== "object") return undefined;
+  const raw = value as Record<string, unknown>;
+  if (typeof raw.id !== "string" || !raw.id || typeof raw.name !== "string" || !raw.name) {
+    return undefined;
+  }
+  const rawTiers = Array.isArray(raw.tiers)
+    ? raw.tiers
+    : Array.isArray(raw.contextTiers)
+      ? raw.contextTiers
+      : [];
+  const tiers = rawTiers.flatMap((item: unknown): OfficialTier[] => {
+    if (!item || typeof item !== "object") return [];
+    const tier = item as Record<string, unknown>;
+    const rates = parseRates(tier.rates);
+    if (!rates) return [];
+    return [typeof tier.context === "string" ? { context: tier.context, rates } : { rates }];
+  });
+  if (tiers.length === 0) return undefined;
+  const row: OfficialModelRow = {
+    id: raw.id,
+    name: raw.name,
+    free: (raw.deal as { free?: unknown } | undefined)?.free === true,
+    deprecated: raw.deprecated === true,
+    tiers,
+  };
+  if (typeof raw.category === "string") row.category = raw.category;
+  if (Number.isInteger(raw.contextWindow) && (raw.contextWindow as number) > 0) {
+    row.contextWindow = raw.contextWindow as number;
+  }
+  const caps = raw.caps as Record<string, unknown> | undefined;
+  if (caps && typeof caps === "object") {
+    row.caps = {
+      text: caps.text === true,
+      vision: caps.vision === true,
+      reasoning: caps.reasoning === true,
+    };
+  }
+  return row;
+}
+
+/**
+ * Parse the model rows embedded in the official pricing page. Returns [] when
+ * no embedded `rows` array with at least two priced models is found.
+ */
+export function parseOfficialPricingRows(html: string): OfficialModelRow[] {
+  for (const source of [extractNextFlight(html), html]) {
+    for (const match of source.matchAll(/"rows":\[/g)) {
+      const span = balancedSpan(source, match.index + '"rows":'.length);
+      if (!span) continue;
+      let items: unknown;
+      try {
+        items = JSON.parse(span);
+      } catch {
+        continue;
+      }
+      if (!Array.isArray(items)) continue;
+      const rows = items.flatMap((item) => parseOfficialRow(item) ?? []);
+      if (rows.length >= 2) return rows;
+    }
+  }
+  return [];
+}
+
+/** Parse a tier context label such as `≤ 512K` or `> 272K` into a token boundary. */
+export function parseTierBoundary(
+  label: string | undefined,
+): { op: "le" | "gt"; size: number } | undefined {
+  const match = label?.match(/^\s*(≤|<=|<|>|≥|>=)\s*([0-9]+(?:\.[0-9]+)?)\s*([KkMm])?\b/);
+  if (!match) return undefined;
+  const unit = match[3]?.toLowerCase();
+  const size = Math.round(Number(match[2]) * (unit === "m" ? 1_000_000 : unit === "k" ? 1_000 : 1));
+  if (!Number.isInteger(size) || size <= 0) return undefined;
+  return { op: match[1] === ">" || match[1] === "≥" || match[1] === ">=" ? "gt" : "le", size };
+}
+
+const sameRates = (a: OfficialRates, b: OfficialRates) =>
+  a.input === b.input &&
+  a.output === b.output &&
+  a.cache_read === b.cache_read &&
+  a.cache_write === b.cache_write;
+
+/**
+ * Map official bands to the catalog cost shape: the first band is the base
+ * cost; each later band becomes a context tier priced above the previous
+ * band's upper bound. Bands billed like the previous band add no tier.
+ */
+export function officialCost(row: OfficialModelRow): {
+  base: OfficialRates;
+  tiers: OfficialContextTier[];
+} {
+  const base = row.tiers[0]!.rates;
+  const tiers: OfficialContextTier[] = [];
+  let previous = base;
+  for (let i = 1; i < row.tiers.length; i++) {
+    const band = row.tiers[i]!;
+    const own = parseTierBoundary(band.context);
+    const prior = parseTierBoundary(row.tiers[i - 1]!.context);
+    const size = own?.op === "gt" ? own.size : prior?.op === "le" ? prior.size : undefined;
+    if (size === undefined || sameRates(band.rates, previous)) continue;
+    tiers.push({ ...band.rates, tier: { type: "context", size } });
+    previous = band.rates;
+  }
+  return { base: { ...base }, tiers };
+}
+
+function officialKey(value: string): string {
+  const segment = value.slice(value.lastIndexOf("/") + 1);
+  return segment.toLowerCase().replace(/[^a-z0-9:]/g, "");
+}
+
+/**
+ * Match live provider models to official rows: exact id, then the
+ * vendor-less id ignoring case and punctuation (`Qwen/Qwen3.7-Max` ↔
+ * `qwen-3.7-max`), then the display name. Ambiguous keys never match.
+ */
+export function matchOfficialRows(
+  models: Array<{ id: string; name?: string }>,
+  rows: OfficialModelRow[],
+): Map<string, OfficialModelRow> {
+  const index = (key: (row: OfficialModelRow) => string) => {
+    const map = new Map<string, OfficialModelRow[]>();
+    for (const row of rows) {
+      const k = key(row);
+      map.set(k, [...(map.get(k) ?? []), row]);
+    }
+    return map;
+  };
+  const byId = index((row) => row.id.toLowerCase());
+  const byKey = index((row) => officialKey(row.id));
+  const byName = index((row) => officialKey(row.name));
+  const matches = new Map<string, OfficialModelRow>();
+  const used = new Set<OfficialModelRow>();
+  const lookups: Array<(model: { id: string; name?: string }) => OfficialModelRow[] | undefined> = [
+    (model) => byId.get(model.id.toLowerCase()),
+    (model) => byKey.get(officialKey(model.id)),
+    (model) => (model.name ? byName.get(officialKey(model.name)) : undefined),
+  ];
+  for (const lookup of lookups) {
+    for (const model of models) {
+      if (matches.has(model.id)) continue;
+      const found = lookup(model);
+      if (found?.length !== 1 || used.has(found[0]!)) continue;
+      matches.set(model.id, found[0]!);
+      used.add(found[0]!);
+    }
+  }
+  return matches;
+}
+
+/**
+ * Apply official billed rates, context tiers and context windows to matched
+ * models. Official tiers replace any earlier tier data, including a flat
+ * official price clearing a third-party long-context tier.
+ */
+export function applyOfficialPricing(
+  models: ModelEntry[],
+  matches: ReadonlyMap<string, OfficialModelRow>,
+  filledIds?: Set<string>,
+): number {
+  let filled = 0;
+  for (const model of models) {
+    const row = matches.get(model.id);
+    if (!row) continue;
+    const { base, tiers } = officialCost(row);
+    model.cost = { ...base, ...(tiers.length ? { tiers } : {}) };
+    if (row.contextWindow !== undefined) model.limit.context = row.contextWindow;
+    filledIds?.add(model.id);
+    filled++;
+  }
+  return filled;
+}
+
+/** Default output cap for synthesized rows, matching the CLI catalog default. */
+const SYNTHESIZED_OUTPUT_LIMIT = 65536;
+
+/**
+ * Build catalog entries for live provider models that have no CLI catalog
+ * candidate, from the live inventory plus the official pricing row. Models
+ * without an official row or any known context window are skipped.
+ */
+export function synthesizeApiOnlyEntries(input: {
+  liveModels: Array<{
+    id: string;
+    name?: string;
+    context_length?: number;
+    supported_endpoints?: string[];
+  }>;
+  candidateIds: ReadonlySet<string>;
+  matches: ReadonlyMap<string, OfficialModelRow>;
+}): { entries: ModelEntry[]; skipped: string[] } {
+  const entries: ModelEntry[] = [];
+  const skipped: string[] = [];
+  for (const live of input.liveModels) {
+    if (input.candidateIds.has(live.id)) continue;
+    const row = input.matches.get(live.id);
+    const context = row?.contextWindow ?? live.context_length;
+    if (!row || context === undefined) {
+      skipped.push(live.id);
+      continue;
+    }
+    const vision = row.caps?.vision === true;
+    const { base, tiers } = officialCost(row);
+    entries.push({
+      id: live.id,
+      name: live.name ?? row.name,
+      tier: row.category === "premium" ? "premium" : "open-source",
+      reasoning: row.caps?.reasoning === true,
+      tool_call: true,
+      cost: { ...base, ...(tiers.length ? { tiers } : {}) },
+      limit: { context, output: Math.min(context, SYNTHESIZED_OUTPUT_LIMIT) },
+      ...(live.supported_endpoints ? { supported_endpoints: [...live.supported_endpoints] } : {}),
+      attachment: vision,
+      modalities: { input: vision ? ["text", "image"] : ["text"], output: ["text"] },
+    });
+  }
+  return { entries, skipped };
+}
+
+export async function fetchOfficialPricingHtml(): Promise<string> {
+  try {
+    const resp = await fetch(OFFICIAL_PRICING_URL);
+    return resp.ok ? await resp.text() : "";
+  } catch {
+    return "";
+  }
+}
+
 export async function fetchOfficialModelsMarkdown(): Promise<string> {
   const urls = [
     "https://commandcode.ai/models",

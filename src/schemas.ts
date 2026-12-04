@@ -78,6 +78,8 @@ export const ManifestSchema = z.strictObject({
       thirdParty: z.array(z.string()),
       free: z.array(z.string()),
       unmatched: z.array(z.string()),
+      /** Live provider IDs with no CLI candidate, synthesized from the official pricing page. */
+      apiOnly: z.array(z.string()).optional(),
       unavailable: z
         .array(
           z.strictObject({
@@ -103,6 +105,7 @@ export const AvailabilityPayloadSchema = z
       .array(
         z.object({
           id: z.string().min(1),
+          name: z.string().min(1).optional().catch(undefined),
           context_length: z.number().int().positive().optional().catch(undefined),
           supported_endpoints: z.array(z.string().min(1)).optional().catch(undefined),
         }),

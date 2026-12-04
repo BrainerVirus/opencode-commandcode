@@ -3,8 +3,69 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "fs";
 import { tmpdir } from "os";
 import { join } from "path";
 import { parseAvailabilityIds } from "@/src/catalog.ts";
-import { buildSyncArtifacts } from "@/scripts/sync-models.ts";
+import {
+  appendStepSummaryWarning,
+  buildSyncArtifacts,
+  contextMismatches,
+  resolveOfficialPricing,
+} from "@/scripts/sync-models.ts";
 import { lastSuccessfulModelCount, meetsModelCountFloor } from "@/src/manifest.ts";
+import { ManifestSchema } from "@/src/schemas.ts";
+
+describe("official pricing fail-soft", () => {
+  test("an unparseable or empty page yields a warning instead of rows", () => {
+    for (const html of ["", "<html><body>maintenance</body></html>"]) {
+      const result = resolveOfficialPricing(html);
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.warning).toContain("kept the previous models.json");
+    }
+  });
+
+  test("the fixture page parses", () => {
+    const html = readFileSync(
+      join(import.meta.dir, "../fixtures/command-code/pricing-limits.html.txt"),
+      "utf-8",
+    );
+    const result = resolveOfficialPricing(html);
+    expect(result.ok && result.rows.length).toBe(115);
+  });
+
+  test("the warning is appended to the step summary", () => {
+    const dir = mkdtempSync(join(tmpdir(), "sync-summary-"));
+    try {
+      const path = join(dir, "summary.md");
+      writeFileSync(path, "# Sync\n");
+      appendStepSummaryWarning("pricing page unparseable", path);
+      expect(readFileSync(path, "utf-8")).toBe(
+        "# Sync\n> [!WARNING]\n> pricing page unparseable\n\n",
+      );
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test("context cross-check reports models whose live context differs", () => {
+    const model = (id: string, context: number) => ({
+      id,
+      name: id,
+      tier: "open-source" as const,
+      reasoning: false,
+      tool_call: true,
+      cost: { input: 0, output: 0 },
+      limit: { context, output: 1 },
+    });
+    expect(
+      contextMismatches(
+        [model("same", 100), model("drift", 400)],
+        [
+          { id: "same", context_length: 100 },
+          { id: "drift", context_length: 272 },
+          { id: "unknown" },
+        ],
+      ),
+    ).toEqual(["drift (catalog 400, live 272)"]);
+  });
+});
 
 function availabilityResponse(ids: string[]): unknown {
   return { object: "list", data: ids.map((id) => ({ id })) };
@@ -97,6 +158,19 @@ describe("buildSyncArtifacts", () => {
     expect(artifacts.manifest.review?.unavailable).toEqual([
       { id: "retired", reason: "not-listed-by-provider-api" },
     ]);
+  });
+
+  test("synthesized API-only ids are listed as review.apiOnly, only when retained", () => {
+    const ids = Array.from({ length: 20 }, (_, i) => `keep-${i}`);
+    const artifacts = buildSyncArtifacts({
+      ...base,
+      candidates: [...ids, "vendor/api-b", "vendor/api-a"].map(candidate),
+      availabilityModels: [...ids, "vendor/api-a", "vendor/api-b"].map((id) => ({ id })),
+      apiOnlyIds: new Set(["vendor/api-b", "vendor/api-a", "vendor/not-live"]),
+    });
+    expect(artifacts.manifest.modelCount).toBe(22);
+    expect(artifacts.manifest.review?.apiOnly).toEqual(["vendor/api-a", "vendor/api-b"]);
+    expect(ManifestSchema.safeParse(artifacts.manifest).success).toBe(true);
   });
 
   test("sync carries advertised endpoint changes and preserves known endpoints on partial responses", () => {
