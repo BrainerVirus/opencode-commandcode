@@ -281,6 +281,49 @@ export function extractStringBindings(
   return bindings;
 }
 
+/**
+ * Extract inline `name={...}` enum-ish bindings that appear before `endIdx`
+ * (within `window` chars), e.g. `X_=(Q_={ANTHROPIC:"anthropic",...}).VERCEL_AI_GATEWAY`
+ * from minified bundles. The parenthesized-IIFE form `(VAR={...})` is not a
+ * `name="value"` string binding, but catalog objects reference the inner var
+ * directly (`provider:Q_.ANTHROPIC`), so its object must join the eval context.
+ * String-valued keys are bound directly; object values are bound as
+ * `<name>Context` and a `<name>=<name>Context` alias entry keeps expressions
+ * like `provider:Q_.ANTHROPIC` resolvable without wrapper machinery.
+ */
+export function extractEnumBindings(
+  source: string,
+  endIdx: number,
+  window = 12000,
+): Record<string, unknown> {
+  const before = source.slice(Math.max(0, endIdx - window), endIdx);
+  const out: Record<string, unknown> = {};
+  const re = /(?<![A-Za-z0-9_$])([A-Za-z_$][\w$]*)=\(([A-Za-z_$][\w$]*)=\{([^\n]{0,8000}?)\}\)/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(before))) {
+    const outer = m[1];
+    const inner = m[2];
+    const body = m[3];
+    if (outer === undefined || inner === undefined || body === undefined) continue;
+    try {
+      const value = evaluateWithContext(normalizeForEval(`{${body}}`), {}) as unknown;
+      if (value && typeof value === "object" && !Array.isArray(value)) {
+        out[`${inner}Context`] = value;
+        out[inner] = value;
+        // Bind the outer var too when the IIFE consumed a member (X_=(Q_={...}).VERCEL_AI_GATEWAY)
+        const tail = before.slice((m.index ?? 0) + m[0].length, (m.index ?? 0) + m[0].length + 80);
+        const member = tail.match(/^\.([A-Za-z_$][\w$]*)/);
+        if (member?.[1] && typeof (value as Record<string, unknown>)[member[1]] === "string") {
+          out[outer] = (value as Record<string, unknown>)[member[1]];
+        }
+      }
+    } catch {
+      // not a plain literal object — skip
+    }
+  }
+  return out;
+}
+
 export function extractSpecConstants(source: string): {
   chatComplete: string;
   responses: string;
@@ -309,6 +352,9 @@ export function extractSpecConstants(source: string): {
 
 function buildEvalContext(source: string, catalogIdx: number): Record<string, unknown> {
   const ctx: Record<string, unknown> = {
+    // Inline enum bindings first so extractStringBindings aliases below can
+    // resolve against them (1.94+ shapes: X_=(Q_={ANTHROPIC:"anthropic",...}).VERCEL_AI_GATEWAY).
+    ...extractEnumBindings(source, catalogIdx),
     ...extractStringBindings(source, catalogIdx),
   };
 
@@ -567,6 +613,18 @@ export function loadCatalogFromBundle(
     if (!entries.some((e) => e.id === extra.id)) {
       const entry = buildModelEntry(
         extra,
+        costMap,
+        vendorContextLengths?.get(extra.id.toLowerCase()),
+      );
+      if (entry) entries.push(entry);
+    }
+  }
+
+  // First-party SKUs the CLI bundle does not know yet (see API_ONLY_MODELS above).
+  for (const extra of API_ONLY_MODELS) {
+    if (!entries.some((e) => e.id === extra.id)) {
+      const entry = buildModelEntry(
+        extra as SnEntry,
         costMap,
         vendorContextLengths?.get(extra.id.toLowerCase()),
       );
@@ -880,6 +938,78 @@ export function generateOpencodeModels(entries: ModelEntry[]): Record<string, un
 }
 
 export const MODELS_API_URL = "https://api.commandcode.ai/provider/v1/models";
+
+/**
+ * Provider-API ids with no CLI-bundle row to merge into (first-party launches the
+ * CLI catalog has not picked up yet, or a SKU the CLI lists under a different id).
+ * Each row carries the fields the CLI extraction would have provided, so the
+ * availability filter retains them with real metadata instead of dropping them.
+ * The `cost` field is intentionally absent — official docs / models.dev fill it
+ * during sync, exactly as for CLI-derived entries.
+ */
+export type ApiOnlyModel = Omit<SnEntry, "spec"> & {
+  spec?: string;
+  /** CLI display badge ("free"); metadata-only, never affects routing. */
+  badge?: string;
+};
+
+export const API_ONLY_MODELS: ApiOnlyModel[] = [
+  {
+    id: "recursive/flint-v1.1:free",
+    provider: "vercel-ai-gateway",
+    label: "Flint 1.1",
+    name: "Flint 1.1",
+    description: "successor to Flint 1.0 (retired); free shared-capacity coding model",
+    reasoning: true,
+    inputModalities: ["text"],
+    badge: "free",
+  },
+  {
+    id: "minimax/minimax-m4",
+    provider: "openrouter",
+    label: "MiniMax M4",
+    name: "MiniMax M4",
+    description: "MiniMax M4 reasoning model",
+    reasoning: true,
+    reasoningEfforts: ["low", "medium", "high", "xhigh", "max"],
+    inputModalities: ["text"],
+  },
+  {
+    id: "thinkingmachines/inkling-2-small",
+    provider: "openrouter",
+    label: "Inkling 2 Small",
+    name: "Inkling 2 Small",
+    description: "multimodal MoE reasoning with 1M context (paid SKU)",
+    reasoning: true,
+    reasoningEfforts: ["low", "medium", "high", "max"],
+    inputModalities: ["text", "image"],
+    contextWindow: 1048576,
+    maxOutputTokens: 131072,
+  },
+  {
+    id: "reflection/beam-contributor:free",
+    provider: "vercel-ai-gateway",
+    label: "Beam 1.0",
+    name: "Beam 1.0 (Free)",
+    description: "reasoning model for coding and agentic workflows (contributor free SKU)",
+    reasoning: true,
+    reasoningEfforts: ["low", "medium", "high", "xhigh", "max"],
+    inputModalities: ["text"],
+    contextWindow: 1048576,
+    maxOutputTokens: 131072,
+    badge: "free",
+  },
+  {
+    id: "subquadratic/subq-savant-1.4",
+    provider: "openrouter",
+    label: "SubQ Savant 1.4",
+    name: "SubQ Savant 1.4",
+    description: "SubQuadratic Savant 1.4 reasoning model",
+    reasoning: true,
+    reasoningEfforts: ["low", "medium", "high", "xhigh", "max"],
+    inputModalities: ["text"],
+  },
+];
 
 export type ProviderModelMetadata = {
   id: string;

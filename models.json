@@ -1136,6 +1136,41 @@
     ]
   },
   {
+    "id": "reflection/beam-contributor:free",
+    "name": "Beam 1.0 (Free) Free",
+    "tier": "open-source",
+    "reasoning": true,
+    "reasoningEfforts": [
+      "low",
+      "medium",
+      "high",
+      "xhigh",
+      "max"
+    ],
+    "tool_call": true,
+    "cost": {
+      "input": 0,
+      "output": 0
+    },
+    "limit": {
+      "context": 1048576,
+      "output": 131072
+    },
+    "attachment": false,
+    "modalities": {
+      "input": [
+        "text"
+      ],
+      "output": [
+        "text"
+      ]
+    },
+    "supported_endpoints": [
+      "/chat/completions",
+      "/responses"
+    ]
+  },
+  {
     "id": "deepseek/deepseek-v4-flash",
     "name": "DeepSeek V4 Flash (latest)",
     "tier": "open-source",
@@ -1394,8 +1429,47 @@
     ]
   },
   {
-    "id": "recursive/flint-v1.0:free",
-    "name": "Flint",
+    "id": "amazon/ergo-1.0",
+    "name": "Ergo 1.0",
+    "tier": "open-source",
+    "reasoning": true,
+    "reasoningEfforts": [
+      "low",
+      "medium",
+      "high",
+      "xhigh",
+      "max"
+    ],
+    "tool_call": true,
+    "cost": {
+      "input": 1,
+      "output": 3,
+      "cache_read": 0.03,
+      "cache_write": 1.25
+    },
+    "limit": {
+      "context": 1048576,
+      "output": 131072
+    },
+    "attachment": false,
+    "modalities": {
+      "input": [
+        "text"
+      ],
+      "output": [
+        "text"
+      ]
+    },
+    "family": "ergo",
+    "release_date": "2026-12-01",
+    "supported_endpoints": [
+      "/chat/completions",
+      "/responses"
+    ]
+  },
+  {
+    "id": "recursive/flint-v1.1:free",
+    "name": "Flint 1.1",
     "tier": "open-source",
     "reasoning": true,
     "tool_call": true,
@@ -1405,7 +1479,7 @@
       "cache_read": 0
     },
     "limit": {
-      "context": 262144,
+      "context": 200000,
       "output": 65536
     },
     "attachment": false,
@@ -1417,8 +1491,8 @@
         "text"
       ]
     },
-    "family": "flint-free",
-    "release_date": "2026-10-21",
+    "family": "flint",
+    "release_date": "2026-12-02",
     "supported_endpoints": [
       "/chat/completions",
       "/responses"
@@ -2076,7 +2150,45 @@
       ]
     },
     "family": "glm-flash",
-    "release_date": "2026-08-26",
+    "release_date": "2026-09-18",
+    "supported_endpoints": [
+      "/chat/completions",
+      "/responses"
+    ]
+  },
+  {
+    "id": "zai-org/GLM-5.4",
+    "name": "GLM-5.4",
+    "tier": "open-source",
+    "reasoning": true,
+    "reasoningEfforts": [
+      "low",
+      "high",
+      "max"
+    ],
+    "tool_call": true,
+    "cost": {
+      "input": 1.4,
+      "output": 4.4,
+      "cache_read": 0.26
+    },
+    "limit": {
+      "context": 1000000,
+      "output": 128000
+    },
+    "attachment": true,
+    "modalities": {
+      "input": [
+        "text",
+        "image",
+        "video"
+      ],
+      "output": [
+        "text"
+      ]
+    },
+    "family": "glm",
+    "release_date": "2026-11-23",
     "supported_endpoints": [
       "/chat/completions",
       "/responses"
@@ -2527,6 +2639,44 @@
     "release_date": "2026-11-20",
     "supported_endpoints": [
       "/chat/completions"
+    ]
+  },
+  {
+    "id": "thinkingmachines/inkling-2-small",
+    "name": "Inkling 2 Small",
+    "tier": "open-source",
+    "reasoning": true,
+    "reasoningEfforts": [
+      "low",
+      "medium",
+      "high",
+      "max"
+    ],
+    "tool_call": true,
+    "cost": {
+      "input": 0.3,
+      "output": 1,
+      "cache_read": 0.03
+    },
+    "limit": {
+      "context": 1048576,
+      "output": 131072
+    },
+    "attachment": true,
+    "modalities": {
+      "input": [
+        "text",
+        "image"
+      ],
+      "output": [
+        "text"
+      ]
+    },
+    "family": "inkling-small",
+    "release_date": "2026-11-05",
+    "supported_endpoints": [
+      "/chat/completions",
+      "/responses"
     ]
   },
   {
@@ -3125,6 +3275,45 @@
     },
     "family": "minimax-m-flash",
     "release_date": "2026-10-19",
+    "supported_endpoints": [
+      "/chat/completions"
+    ]
+  },
+  {
+    "id": "minimax/minimax-m4",
+    "name": "MiniMax M4",
+    "tier": "open-source",
+    "reasoning": true,
+    "reasoningEfforts": [
+      "low",
+      "medium",
+      "high",
+      "xhigh",
+      "max"
+    ],
+    "tool_call": true,
+    "cost": {
+      "input": 0.8,
+      "output": 3.1,
+      "cache_read": 0.05
+    },
+    "limit": {
+      "context": 200000,
+      "output": 65536
+    },
+    "attachment": true,
+    "modalities": {
+      "input": [
+        "text",
+        "image",
+        "video"
+      ],
+      "output": [
+        "text"
+      ]
+    },
+    "family": "minimax-m",
+    "release_date": "2026-12-03",
     "supported_endpoints": [
       "/chat/completions"
     ]
@@ -4228,6 +4417,46 @@
     "release_date": "2026-12-01",
     "supported_endpoints": [
       "/chat/completions"
+    ]
+  },
+  {
+    "id": "subquadratic/subq-savant-1.4",
+    "name": "SubQ Savant 1.4",
+    "tier": "open-source",
+    "reasoning": true,
+    "reasoningEfforts": [
+      "low",
+      "medium",
+      "high",
+      "xhigh",
+      "max"
+    ],
+    "tool_call": true,
+    "cost": {
+      "input": 0.1,
+      "output": 0.5,
+      "cache_read": 0.01
+    },
+    "limit": {
+      "context": 200000,
+      "output": 65536
+    },
+    "attachment": true,
+    "modalities": {
+      "input": [
+        "text",
+        "image",
+        "pdf"
+      ],
+      "output": [
+        "text"
+      ]
+    },
+    "family": "subq-savant",
+    "release_date": "2026-12-02",
+    "supported_endpoints": [
+      "/chat/completions",
+      "/responses"
     ]
   },
   {
