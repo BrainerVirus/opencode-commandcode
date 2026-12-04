@@ -84,16 +84,34 @@ test("Claude catalog models use the Anthropic Messages package", () => {
     "claude-sonnet-4-6",
     "claude-fable-5",
     "claude-fable-5-1",
+    "claude-fable-5-2",
     "claude-opus-5-5",
     "claude-opus-5",
     "claude-opus-4-8",
     "claude-opus-4-7",
     "claude-haiku-4-5-20251001",
+    "claude-haiku-5-5",
+    "claude-sonnet-5-5",
   ];
-  const models = generateV2Models(ids.map((id) => ({ ...base, id })));
+  const models = generateV2Models(
+    ids.map((id) => ({ ...base, id, supported_endpoints: ["/messages"] })),
+  );
   expect(models.map((model) => model.package)).toEqual(
     ids.map(() => "@opencode/ai/providers/anthropic"),
   );
+});
+
+test.each([
+  ["deepseek/deepseek-v4-flash", "deepseek-v4-flash"],
+  ["deepseek/deepseek-v4.1-flash", "deepseek-v4.1-flash"],
+  ["moonshotai/Kimi-K3", "kimi-k3"],
+  ["z-ai/glm-5.3-flash", "glm-5.3-flash"],
+  ["amazon/ergo-1.0", "ergo-1.0"],
+])("%s keeps the default Chat provider on V1 and V2 even with Messages", (id, key) => {
+  const entry = { ...base, id, supported_endpoints: ["/chat/completions", "/messages"] };
+  const v1 = generateOpencodeModels([entry])[key] as { provider?: unknown };
+  expect(v1.provider).toBeUndefined();
+  expect(toV2Model(entry).package).toBeUndefined();
 });
 
 test("V2 maps advertised Responses and Messages packages", () => {

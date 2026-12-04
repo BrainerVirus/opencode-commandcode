@@ -4,13 +4,7 @@
     "name": "Claude Fable 5",
     "tier": "premium",
     "reasoning": true,
-    "reasoningEfforts": [
-      "low",
-      "medium",
-      "high",
-      "xhigh",
-      "max"
-    ],
+    "reasoningEfforts": ["low", "medium", "high", "xhigh", "max"],
     "tool_call": true,
     "cost": {
       "input": 10,
@@ -24,33 +18,19 @@
     },
     "attachment": true,
     "modalities": {
-      "input": [
-        "text",
-        "image",
-        "pdf"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text", "image"],
+      "output": ["text"]
     },
     "family": "claude-fable",
     "release_date": "2026-06-09",
-    "supported_endpoints": [
-      "/messages"
-    ]
+    "supported_endpoints": ["/messages"]
   },
   {
     "id": "claude-fable-5-1",
     "name": "Claude Fable 5.1",
     "tier": "premium",
     "reasoning": true,
-    "reasoningEfforts": [
-      "low",
-      "medium",
-      "high",
-      "xhigh",
-      "max"
-    ],
+    "reasoningEfforts": ["low", "medium", "high", "xhigh", "max"],
     "tool_call": true,
     "cost": {
       "input": 10,
@@ -64,33 +44,19 @@
     },
     "attachment": true,
     "modalities": {
-      "input": [
-        "text",
-        "image",
-        "pdf"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text", "image"],
+      "output": ["text"]
     },
     "family": "claude-fable",
     "release_date": "2026-09-01",
-    "supported_endpoints": [
-      "/messages"
-    ]
+    "supported_endpoints": ["/messages"]
   },
   {
     "id": "claude-fable-5-2",
     "name": "Claude Fable 5.2",
     "tier": "premium",
     "reasoning": true,
-    "reasoningEfforts": [
-      "low",
-      "medium",
-      "high",
-      "xhigh",
-      "max"
-    ],
+    "reasoningEfforts": ["low", "medium", "high", "xhigh", "max"],
     "tool_call": true,
     "cost": {
       "input": 8,
@@ -104,20 +70,12 @@
     },
     "attachment": true,
     "modalities": {
-      "input": [
-        "text",
-        "image",
-        "pdf"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text", "image"],
+      "output": ["text"]
     },
     "family": "claude-fable",
     "release_date": "2026-11-09",
-    "supported_endpoints": [
-      "/messages"
-    ]
+    "supported_endpoints": ["/messages"]
   },
   {
     "id": "claude-haiku-4-5-20251001",
@@ -137,33 +95,19 @@
     },
     "attachment": true,
     "modalities": {
-      "input": [
-        "text",
-        "image",
-        "pdf"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text", "image"],
+      "output": ["text"]
     },
     "family": "claude-haiku",
     "release_date": "2025-10-15",
-    "supported_endpoints": [
-      "/messages"
-    ]
+    "supported_endpoints": ["/messages"]
   },
   {
     "id": "claude-haiku-5-5",
     "name": "Claude Haiku 5.5",
     "tier": "premium",
     "reasoning": true,
-    "reasoningEfforts": [
-      "low",
-      "medium",
-      "high",
-      "xhigh",
-      "max"
-    ],
+    "reasoningEfforts": ["low", "medium", "high", "xhigh", "max"],
     "tool_call": true,
     "cost": {
       "input": 0.1,
@@ -189,33 +133,19 @@
     },
     "attachment": true,
     "modalities": {
-      "input": [
-        "text",
-        "image",
-        "pdf"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text", "image"],
+      "output": ["text"]
     },
     "family": "claude-haiku",
     "release_date": "2026-10-07",
-    "supported_endpoints": [
-      "/messages"
-    ]
+    "supported_endpoints": ["/messages"]
   },
   {
     "id": "claude-opus-4-7",
     "name": "Claude Opus 4.7",
     "tier": "premium",
     "reasoning": true,
-    "reasoningEfforts": [
-      "low",
-      "medium",
-      "high",
-      "xhigh",
-      "max"
-    ],
+    "reasoningEfforts": ["low", "medium", "high", "xhigh", "max"],
     "tool_call": true,
     "cost": {
       "input": 5,
@@ -247,33 +177,19 @@
     },
     "attachment": true,
     "modalities": {
-      "input": [
-        "text",
-        "image",
-        "pdf"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text", "image"],
+      "output": ["text"]
     },
     "family": "claude-opus",
     "release_date": "2026-04-16",
-    "supported_endpoints": [
-      "/messages"
-    ]
+    "supported_endpoints": ["/messages"]
   },
   {
     "id": "claude-opus-4-8",
     "name": "Claude Opus 4.8",
     "tier": "premium",
     "reasoning": true,
-    "reasoningEfforts": [
-      "low",
-      "medium",
-      "high",
-      "xhigh",
-      "max"
-    ],
+    "reasoningEfforts": ["low", "medium", "high", "xhigh", "max"],
     "tool_call": true,
     "cost": {
       "input": 5,
@@ -305,33 +221,19 @@
     },
     "attachment": true,
     "modalities": {
-      "input": [
-        "text",
-        "image",
-        "pdf"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text", "image"],
+      "output": ["text"]
     },
     "family": "claude-opus",
     "release_date": "2026-05-28",
-    "supported_endpoints": [
-      "/messages"
-    ]
+    "supported_endpoints": ["/messages"]
   },
   {
     "id": "claude-opus-5",
     "name": "Claude Opus 5",
     "tier": "premium",
     "reasoning": true,
-    "reasoningEfforts": [
-      "low",
-      "medium",
-      "high",
-      "xhigh",
-      "max"
-    ],
+    "reasoningEfforts": ["low", "medium", "high", "xhigh", "max"],
     "tool_call": true,
     "cost": {
       "input": 5,
@@ -345,33 +247,19 @@
     },
     "attachment": true,
     "modalities": {
-      "input": [
-        "text",
-        "image",
-        "pdf"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text", "image"],
+      "output": ["text"]
     },
     "family": "claude-opus",
     "release_date": "2026-07-24",
-    "supported_endpoints": [
-      "/messages"
-    ]
+    "supported_endpoints": ["/messages"]
   },
   {
     "id": "claude-opus-5-5",
     "name": "Claude Opus 5.5",
     "tier": "premium",
     "reasoning": true,
-    "reasoningEfforts": [
-      "low",
-      "medium",
-      "high",
-      "xhigh",
-      "max"
-    ],
+    "reasoningEfforts": ["low", "medium", "high", "xhigh", "max"],
     "tool_call": true,
     "cost": {
       "input": 4,
@@ -385,33 +273,19 @@
     },
     "attachment": true,
     "modalities": {
-      "input": [
-        "text",
-        "image",
-        "pdf"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text", "image"],
+      "output": ["text"]
     },
     "family": "claude-opus",
     "release_date": "2026-09-22",
-    "supported_endpoints": [
-      "/messages"
-    ]
+    "supported_endpoints": ["/messages"]
   },
   {
     "id": "claude-sonnet-4-6",
     "name": "Claude Sonnet 4.6",
     "tier": "premium",
     "reasoning": true,
-    "reasoningEfforts": [
-      "low",
-      "medium",
-      "high",
-      "xhigh",
-      "max"
-    ],
+    "reasoningEfforts": ["low", "medium", "high", "xhigh", "max"],
     "tool_call": true,
     "cost": {
       "input": 3,
@@ -439,33 +313,19 @@
     },
     "attachment": true,
     "modalities": {
-      "input": [
-        "text",
-        "image",
-        "pdf"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text", "image"],
+      "output": ["text"]
     },
     "family": "claude-sonnet",
     "release_date": "2026-02-17",
-    "supported_endpoints": [
-      "/messages"
-    ]
+    "supported_endpoints": ["/messages"]
   },
   {
     "id": "claude-sonnet-5",
     "name": "Claude Sonnet 5",
     "tier": "premium",
     "reasoning": true,
-    "reasoningEfforts": [
-      "low",
-      "medium",
-      "high",
-      "xhigh",
-      "max"
-    ],
+    "reasoningEfforts": ["low", "medium", "high", "xhigh", "max"],
     "tool_call": true,
     "cost": {
       "input": 2,
@@ -479,33 +339,19 @@
     },
     "attachment": true,
     "modalities": {
-      "input": [
-        "text",
-        "image",
-        "pdf"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text", "image"],
+      "output": ["text"]
     },
     "family": "claude-sonnet",
     "release_date": "2026-06-30",
-    "supported_endpoints": [
-      "/messages"
-    ]
+    "supported_endpoints": ["/messages"]
   },
   {
     "id": "claude-sonnet-5-5",
     "name": "Claude Sonnet 5.5",
     "tier": "premium",
     "reasoning": true,
-    "reasoningEfforts": [
-      "low",
-      "medium",
-      "high",
-      "xhigh",
-      "max"
-    ],
+    "reasoningEfforts": ["low", "medium", "high", "xhigh", "max"],
     "tool_call": true,
     "cost": {
       "input": 2,
@@ -519,32 +365,19 @@
     },
     "attachment": true,
     "modalities": {
-      "input": [
-        "text",
-        "image",
-        "pdf"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text", "image"],
+      "output": ["text"]
     },
     "family": "claude-sonnet",
     "release_date": "2026-09-28",
-    "supported_endpoints": [
-      "/messages"
-    ]
+    "supported_endpoints": ["/messages"]
   },
   {
     "id": "gpt-5.3-codex",
     "name": "GPT-5.3 Codex",
     "tier": "premium",
     "reasoning": true,
-    "reasoningEfforts": [
-      "low",
-      "medium",
-      "high",
-      "xhigh"
-    ],
+    "reasoningEfforts": ["low", "medium", "high", "xhigh"],
     "tool_call": true,
     "cost": {
       "input": 2,
@@ -558,32 +391,19 @@
     },
     "attachment": true,
     "modalities": {
-      "input": [
-        "text",
-        "image"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text", "image"],
+      "output": ["text"]
     },
     "family": "gpt-codex",
     "release_date": "2026-02-05",
-    "supported_endpoints": [
-      "/chat/completions",
-      "/responses"
-    ]
+    "supported_endpoints": ["/chat/completions", "/responses"]
   },
   {
     "id": "gpt-5.4",
     "name": "GPT-5.4",
     "tier": "premium",
     "reasoning": true,
-    "reasoningEfforts": [
-      "low",
-      "medium",
-      "high",
-      "xhigh"
-    ],
+    "reasoningEfforts": ["low", "medium", "high", "xhigh"],
     "tool_call": true,
     "cost": {
       "input": 2.5,
@@ -611,32 +431,19 @@
     },
     "attachment": true,
     "modalities": {
-      "input": [
-        "text",
-        "image",
-        "pdf"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text", "image"],
+      "output": ["text"]
     },
     "family": "gpt",
     "release_date": "2026-03-05",
-    "supported_endpoints": [
-      "/chat/completions",
-      "/responses"
-    ]
+    "supported_endpoints": ["/chat/completions", "/responses"]
   },
   {
     "id": "gpt-5.4-mini",
     "name": "GPT-5.4 Mini",
     "tier": "premium",
     "reasoning": true,
-    "reasoningEfforts": [
-      "low",
-      "medium",
-      "high"
-    ],
+    "reasoningEfforts": ["low", "medium", "high"],
     "tool_call": true,
     "cost": {
       "input": 0.75,
@@ -650,32 +457,19 @@
     },
     "attachment": true,
     "modalities": {
-      "input": [
-        "text",
-        "image"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text", "image"],
+      "output": ["text"]
     },
     "family": "gpt-mini",
     "release_date": "2026-03-17",
-    "supported_endpoints": [
-      "/chat/completions",
-      "/responses"
-    ]
+    "supported_endpoints": ["/chat/completions", "/responses"]
   },
   {
     "id": "gpt-5.5",
     "name": "GPT-5.5",
     "tier": "premium",
     "reasoning": true,
-    "reasoningEfforts": [
-      "low",
-      "medium",
-      "high",
-      "xhigh"
-    ],
+    "reasoningEfforts": ["low", "medium", "high", "xhigh"],
     "tool_call": true,
     "cost": {
       "input": 5,
@@ -705,34 +499,19 @@
     },
     "attachment": true,
     "modalities": {
-      "input": [
-        "text",
-        "image",
-        "pdf"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text", "image"],
+      "output": ["text"]
     },
     "family": "gpt",
     "release_date": "2026-04-23",
-    "supported_endpoints": [
-      "/chat/completions",
-      "/responses"
-    ]
+    "supported_endpoints": ["/chat/completions", "/responses"]
   },
   {
     "id": "gpt-6-astra",
     "name": "GPT-6 Astra",
     "tier": "premium",
     "reasoning": true,
-    "reasoningEfforts": [
-      "low",
-      "medium",
-      "high",
-      "xhigh",
-      "max"
-    ],
+    "reasoningEfforts": ["low", "medium", "high", "xhigh", "max"],
     "tool_call": true,
     "cost": {
       "input": 10,
@@ -765,34 +544,19 @@
     },
     "attachment": true,
     "modalities": {
-      "input": [
-        "text",
-        "image",
-        "pdf"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text", "image"],
+      "output": ["text"]
     },
     "family": "gpt-astra",
     "release_date": "2026-09-04",
-    "supported_endpoints": [
-      "/chat/completions",
-      "/responses"
-    ]
+    "supported_endpoints": ["/chat/completions", "/responses"]
   },
   {
     "id": "gpt-6-luna",
     "name": "GPT-6 Luna",
     "tier": "premium",
     "reasoning": true,
-    "reasoningEfforts": [
-      "low",
-      "medium",
-      "high",
-      "xhigh",
-      "max"
-    ],
+    "reasoningEfforts": ["low", "medium", "high", "xhigh", "max"],
     "tool_call": true,
     "cost": {
       "input": 0.1,
@@ -823,34 +587,19 @@
     },
     "attachment": true,
     "modalities": {
-      "input": [
-        "text",
-        "image",
-        "pdf"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text", "image"],
+      "output": ["text"]
     },
     "family": "gpt-luna",
     "release_date": "2026-09-22",
-    "supported_endpoints": [
-      "/chat/completions",
-      "/responses"
-    ]
+    "supported_endpoints": ["/chat/completions", "/responses"]
   },
   {
     "id": "gpt-6-sol",
     "name": "GPT-6 Sol",
     "tier": "premium",
     "reasoning": true,
-    "reasoningEfforts": [
-      "low",
-      "medium",
-      "high",
-      "xhigh",
-      "max"
-    ],
+    "reasoningEfforts": ["low", "medium", "high", "xhigh", "max"],
     "tool_call": true,
     "cost": {
       "input": 2,
@@ -881,34 +630,19 @@
     },
     "attachment": true,
     "modalities": {
-      "input": [
-        "text",
-        "image",
-        "pdf"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text", "image"],
+      "output": ["text"]
     },
     "family": "gpt-sol",
     "release_date": "2026-09-22",
-    "supported_endpoints": [
-      "/chat/completions",
-      "/responses"
-    ]
+    "supported_endpoints": ["/chat/completions", "/responses"]
   },
   {
     "id": "gpt-6.1-sol",
     "name": "GPT-6.1 Sol",
     "tier": "premium",
     "reasoning": true,
-    "reasoningEfforts": [
-      "low",
-      "medium",
-      "high",
-      "xhigh",
-      "max"
-    ],
+    "reasoningEfforts": ["low", "medium", "high", "xhigh", "max"],
     "tool_call": true,
     "cost": {
       "input": 2,
@@ -939,34 +673,19 @@
     },
     "attachment": true,
     "modalities": {
-      "input": [
-        "text",
-        "image",
-        "pdf"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text", "image"],
+      "output": ["text"]
     },
     "family": "gpt-sol",
     "release_date": "2026-09-29",
-    "supported_endpoints": [
-      "/chat/completions",
-      "/responses"
-    ]
+    "supported_endpoints": ["/chat/completions", "/responses"]
   },
   {
     "id": "gpt-6.1-terra",
     "name": "GPT-6.1 Terra",
     "tier": "premium",
     "reasoning": true,
-    "reasoningEfforts": [
-      "low",
-      "medium",
-      "high",
-      "xhigh",
-      "max"
-    ],
+    "reasoningEfforts": ["low", "medium", "high", "xhigh", "max"],
     "tool_call": true,
     "cost": {
       "input": 1,
@@ -999,34 +718,19 @@
     },
     "attachment": true,
     "modalities": {
-      "input": [
-        "text",
-        "image",
-        "pdf"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text", "image"],
+      "output": ["text"]
     },
     "family": "gpt-terra",
     "release_date": "2026-10-26",
-    "supported_endpoints": [
-      "/chat/completions",
-      "/responses"
-    ]
+    "supported_endpoints": ["/chat/completions", "/responses"]
   },
   {
     "id": "gpt-6.2-astra",
     "name": "GPT-6.2 Astra",
     "tier": "premium",
     "reasoning": true,
-    "reasoningEfforts": [
-      "low",
-      "medium",
-      "high",
-      "xhigh",
-      "max"
-    ],
+    "reasoningEfforts": ["low", "medium", "high", "xhigh", "max"],
     "tool_call": true,
     "cost": {
       "input": 8,
@@ -1059,34 +763,19 @@
     },
     "attachment": true,
     "modalities": {
-      "input": [
-        "text",
-        "image",
-        "pdf"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text", "image"],
+      "output": ["text"]
     },
     "family": "gpt-astra",
     "release_date": "2026-11-17",
-    "supported_endpoints": [
-      "/chat/completions",
-      "/responses"
-    ]
+    "supported_endpoints": ["/chat/completions", "/responses"]
   },
   {
     "id": "gpt-6.2-sol",
     "name": "GPT-6.2 Sol",
     "tier": "premium",
     "reasoning": true,
-    "reasoningEfforts": [
-      "low",
-      "medium",
-      "high",
-      "xhigh",
-      "max"
-    ],
+    "reasoningEfforts": ["low", "medium", "high", "xhigh", "max"],
     "tool_call": true,
     "cost": {
       "input": 2,
@@ -1119,32 +808,19 @@
     },
     "attachment": true,
     "modalities": {
-      "input": [
-        "text",
-        "image",
-        "pdf"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text", "image"],
+      "output": ["text"]
     },
     "family": "gpt-sol",
     "release_date": "2026-11-17",
-    "supported_endpoints": [
-      "/chat/completions",
-      "/responses"
-    ]
+    "supported_endpoints": ["/chat/completions", "/responses"]
   },
   {
     "id": "deepseek/deepseek-v4-flash",
     "name": "DeepSeek V4 Flash (latest)",
     "tier": "open-source",
     "reasoning": true,
-    "reasoningEfforts": [
-      "off",
-      "high",
-      "max"
-    ],
+    "reasoningEfforts": ["off", "high", "max"],
     "tool_call": true,
     "cost": {
       "input": 0.15,
@@ -1157,31 +833,19 @@
     },
     "attachment": false,
     "modalities": {
-      "input": [
-        "text"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text"],
+      "output": ["text"]
     },
     "family": "deepseek-flash",
     "release_date": "2026-04-24",
-    "supported_endpoints": [
-      "/chat/completions",
-      "/responses",
-      "/messages"
-    ]
+    "supported_endpoints": ["/chat/completions", "/responses", "/messages"]
   },
   {
     "id": "deepseek/deepseek-v4-flash-fast",
     "name": "DeepSeek V4 Flash Fast",
     "tier": "open-source",
     "reasoning": true,
-    "reasoningEfforts": [
-      "low",
-      "high",
-      "max"
-    ],
+    "reasoningEfforts": ["low", "high", "max"],
     "tool_call": true,
     "cost": {
       "input": 0.28,
@@ -1194,29 +858,19 @@
     },
     "attachment": false,
     "modalities": {
-      "input": [
-        "text"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text"],
+      "output": ["text"]
     },
     "family": "deepseek-flash",
     "release_date": "2026-04-24",
-    "supported_endpoints": [
-      "/chat/completions"
-    ]
+    "supported_endpoints": ["/chat/completions"]
   },
   {
     "id": "deepseek/deepseek-v4-flash-vision-exp",
     "name": "DeepSeek V4 Flash Vision (exp)",
     "tier": "open-source",
     "reasoning": true,
-    "reasoningEfforts": [
-      "off",
-      "high",
-      "max"
-    ],
+    "reasoningEfforts": ["off", "high", "max"],
     "tool_call": true,
     "cost": {
       "input": 0.15,
@@ -1229,31 +883,19 @@
     },
     "attachment": true,
     "modalities": {
-      "input": [
-        "text",
-        "image"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text", "image"],
+      "output": ["text"]
     },
     "family": "deepseek-flash",
     "release_date": "2026-08-21",
-    "supported_endpoints": [
-      "/chat/completions",
-      "/responses"
-    ]
+    "supported_endpoints": ["/chat/completions", "/responses"]
   },
   {
     "id": "deepseek/deepseek-v4-pro",
     "name": "DeepSeek V4 Pro (latest)",
     "tier": "open-source",
     "reasoning": true,
-    "reasoningEfforts": [
-      "off",
-      "high",
-      "max"
-    ],
+    "reasoningEfforts": ["off", "high", "max"],
     "tool_call": true,
     "cost": {
       "input": 0.66,
@@ -1266,31 +908,19 @@
     },
     "attachment": false,
     "modalities": {
-      "input": [
-        "text"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text"],
+      "output": ["text"]
     },
     "family": "deepseek-pro",
     "release_date": "2026-04-24",
-    "supported_endpoints": [
-      "/chat/completions",
-      "/responses"
-    ]
+    "supported_endpoints": ["/chat/completions", "/responses"]
   },
   {
     "id": "deepseek/deepseek-v4.1-flash",
     "name": "DeepSeek V4.1 Flash (latest)",
     "tier": "open-source",
     "reasoning": true,
-    "reasoningEfforts": [
-      "off",
-      "low",
-      "high",
-      "max"
-    ],
+    "reasoningEfforts": ["off", "low", "high", "max"],
     "tool_call": true,
     "cost": {
       "input": 0.15,
@@ -1303,33 +933,19 @@
     },
     "attachment": true,
     "modalities": {
-      "input": [
-        "text",
-        "image"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text", "image"],
+      "output": ["text"]
     },
     "family": "deepseek-flash",
     "release_date": "2026-09-10",
-    "supported_endpoints": [
-      "/chat/completions",
-      "/responses",
-      "/messages"
-    ]
+    "supported_endpoints": ["/chat/completions", "/responses", "/messages"]
   },
   {
     "id": "deepseek/deepseek-v4.1-flash-fast",
     "name": "DeepSeek V4.1 Flash Fast (latest)",
     "tier": "open-source",
     "reasoning": true,
-    "reasoningEfforts": [
-      "off",
-      "low",
-      "high",
-      "max"
-    ],
+    "reasoningEfforts": ["off", "low", "high", "max"],
     "tool_call": true,
     "cost": {
       "input": 0.16,
@@ -1342,32 +958,19 @@
     },
     "attachment": true,
     "modalities": {
-      "input": [
-        "text",
-        "image"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text", "image"],
+      "output": ["text"]
     },
     "family": "deepseek-flash",
     "release_date": "2026-09-10",
-    "supported_endpoints": [
-      "/chat/completions",
-      "/responses"
-    ]
+    "supported_endpoints": ["/chat/completions", "/responses"]
   },
   {
     "id": "deepseek/deepseek-v4.1-flash-ultrafast",
     "name": "DeepSeek V4.1 Flash Ultrafast",
     "tier": "open-source",
     "reasoning": true,
-    "reasoningEfforts": [
-      "off",
-      "low",
-      "high",
-      "max"
-    ],
+    "reasoningEfforts": ["off", "low", "high", "max"],
     "tool_call": true,
     "cost": {
       "input": 2.4,
@@ -1380,31 +983,17 @@
     },
     "attachment": true,
     "modalities": {
-      "input": [
-        "text",
-        "image"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text", "image"],
+      "output": ["text"]
     },
-    "supported_endpoints": [
-      "/chat/completions",
-      "/responses"
-    ]
+    "supported_endpoints": ["/chat/completions", "/responses"]
   },
   {
     "id": "amazon/ergo-1.0",
     "name": "Ergo 1.0",
     "tier": "open-source",
     "reasoning": true,
-    "reasoningEfforts": [
-      "low",
-      "medium",
-      "high",
-      "xhigh",
-      "max"
-    ],
+    "reasoningEfforts": ["low", "medium", "high", "xhigh", "max"],
     "tool_call": true,
     "cost": {
       "input": 1,
@@ -1417,30 +1006,19 @@
     },
     "attachment": false,
     "modalities": {
-      "input": [
-        "text"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text"],
+      "output": ["text"]
     },
     "family": "ergo",
     "release_date": "2026-12-01",
-    "supported_endpoints": [
-      "/chat/completions",
-      "/responses",
-      "/messages"
-    ]
+    "supported_endpoints": ["/chat/completions", "/responses", "/messages"]
   },
   {
     "id": "sakana/fugu-ultra",
     "name": "Fugu Ultra",
     "tier": "open-source",
     "reasoning": true,
-    "reasoningEfforts": [
-      "high",
-      "xhigh"
-    ],
+    "reasoningEfforts": ["high", "xhigh"],
     "tool_call": true,
     "cost": {
       "input": 5,
@@ -1469,31 +1047,19 @@
     },
     "attachment": true,
     "modalities": {
-      "input": [
-        "text",
-        "image"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text", "image"],
+      "output": ["text"]
     },
     "family": "fugu-ultra",
     "release_date": "2026-06-15",
-    "supported_endpoints": [
-      "/chat/completions",
-      "/responses"
-    ]
+    "supported_endpoints": ["/chat/completions", "/responses"]
   },
   {
     "id": "google/gemini-3.1-flash-lite",
     "name": "Gemini 3.1 Flash Lite",
     "tier": "open-source",
     "reasoning": true,
-    "reasoningEfforts": [
-      "low",
-      "medium",
-      "high"
-    ],
+    "reasoningEfforts": ["low", "medium", "high"],
     "tool_call": true,
     "cost": {
       "input": 0.25,
@@ -1506,34 +1072,19 @@
     },
     "attachment": true,
     "modalities": {
-      "input": [
-        "text",
-        "image",
-        "video",
-        "audio",
-        "pdf"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text", "image"],
+      "output": ["text"]
     },
     "family": "gemini-flash-lite",
     "release_date": "2026-05-07",
-    "supported_endpoints": [
-      "/chat/completions",
-      "/responses"
-    ]
+    "supported_endpoints": ["/chat/completions", "/responses"]
   },
   {
     "id": "google/gemini-3.5-flash",
     "name": "Gemini 3.5 Flash",
     "tier": "open-source",
     "reasoning": true,
-    "reasoningEfforts": [
-      "low",
-      "medium",
-      "high"
-    ],
+    "reasoningEfforts": ["low", "medium", "high"],
     "tool_call": true,
     "cost": {
       "input": 1.5,
@@ -1546,34 +1097,19 @@
     },
     "attachment": true,
     "modalities": {
-      "input": [
-        "text",
-        "image",
-        "video",
-        "audio",
-        "pdf"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text", "image"],
+      "output": ["text"]
     },
     "family": "gemini-flash",
     "release_date": "2026-05-19",
-    "supported_endpoints": [
-      "/chat/completions",
-      "/responses"
-    ]
+    "supported_endpoints": ["/chat/completions", "/responses"]
   },
   {
     "id": "google/gemini-3.5-flash-lite",
     "name": "Gemini 3.5 Flash Lite",
     "tier": "open-source",
     "reasoning": true,
-    "reasoningEfforts": [
-      "low",
-      "medium",
-      "high"
-    ],
+    "reasoningEfforts": ["low", "medium", "high"],
     "tool_call": true,
     "cost": {
       "input": 0.3,
@@ -1586,34 +1122,19 @@
     },
     "attachment": true,
     "modalities": {
-      "input": [
-        "text",
-        "image",
-        "video",
-        "audio",
-        "pdf"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text", "image"],
+      "output": ["text"]
     },
     "family": "gemini-flash-lite",
     "release_date": "2026-07-21",
-    "supported_endpoints": [
-      "/chat/completions",
-      "/responses"
-    ]
+    "supported_endpoints": ["/chat/completions", "/responses"]
   },
   {
     "id": "google/gemini-3.6-flash",
     "name": "Gemini 3.6 Flash",
     "tier": "open-source",
     "reasoning": true,
-    "reasoningEfforts": [
-      "low",
-      "medium",
-      "high"
-    ],
+    "reasoningEfforts": ["low", "medium", "high"],
     "tool_call": true,
     "cost": {
       "input": 1.5,
@@ -1626,34 +1147,19 @@
     },
     "attachment": true,
     "modalities": {
-      "input": [
-        "text",
-        "image",
-        "video",
-        "audio",
-        "pdf"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text", "image"],
+      "output": ["text"]
     },
     "family": "gemini-flash",
     "release_date": "2026-07-21",
-    "supported_endpoints": [
-      "/chat/completions",
-      "/responses"
-    ]
+    "supported_endpoints": ["/chat/completions", "/responses"]
   },
   {
     "id": "google/gemini-3.7-flash",
     "name": "Gemini 3.7 Flash",
     "tier": "open-source",
     "reasoning": true,
-    "reasoningEfforts": [
-      "low",
-      "medium",
-      "high"
-    ],
+    "reasoningEfforts": ["low", "medium", "high"],
     "tool_call": true,
     "cost": {
       "input": 1.5,
@@ -1667,33 +1173,19 @@
     },
     "attachment": true,
     "modalities": {
-      "input": [
-        "text",
-        "image",
-        "video",
-        "audio",
-        "pdf"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text", "image"],
+      "output": ["text"]
     },
     "family": "gemini-flash",
     "release_date": "2026-08-13",
-    "supported_endpoints": [
-      "/chat/completions"
-    ]
+    "supported_endpoints": ["/chat/completions"]
   },
   {
     "id": "google/gemini-3.8-flash",
     "name": "Gemini 3.8 Flash",
     "tier": "open-source",
     "reasoning": true,
-    "reasoningEfforts": [
-      "low",
-      "medium",
-      "high"
-    ],
+    "reasoningEfforts": ["low", "medium", "high"],
     "tool_call": true,
     "cost": {
       "input": 1.5,
@@ -1706,34 +1198,19 @@
     },
     "attachment": true,
     "modalities": {
-      "input": [
-        "text",
-        "image",
-        "video",
-        "audio",
-        "pdf"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text", "image"],
+      "output": ["text"]
     },
     "family": "gemini-flash",
     "release_date": "2026-09-02",
-    "supported_endpoints": [
-      "/chat/completions",
-      "/responses"
-    ]
+    "supported_endpoints": ["/chat/completions", "/responses"]
   },
   {
     "id": "google/gemini-4-argon",
     "name": "Gemini 4 Argon",
     "tier": "open-source",
     "reasoning": true,
-    "reasoningEfforts": [
-      "low",
-      "medium",
-      "high"
-    ],
+    "reasoningEfforts": ["low", "medium", "high"],
     "tool_call": true,
     "cost": {
       "input": 2,
@@ -1746,34 +1223,19 @@
     },
     "attachment": true,
     "modalities": {
-      "input": [
-        "text",
-        "image",
-        "video",
-        "audio",
-        "pdf"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text", "image"],
+      "output": ["text"]
     },
     "family": "gemini",
     "release_date": "2026-10-13",
-    "supported_endpoints": [
-      "/chat/completions",
-      "/responses"
-    ]
+    "supported_endpoints": ["/chat/completions", "/responses"]
   },
   {
     "id": "google/gemini-4-carbon",
     "name": "Gemini 4 Carbon",
     "tier": "open-source",
     "reasoning": true,
-    "reasoningEfforts": [
-      "low",
-      "medium",
-      "high"
-    ],
+    "reasoningEfforts": ["low", "medium", "high"],
     "tool_call": true,
     "cost": {
       "input": 2,
@@ -1786,35 +1248,19 @@
     },
     "attachment": true,
     "modalities": {
-      "input": [
-        "text",
-        "image",
-        "video",
-        "audio",
-        "pdf"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text", "image"],
+      "output": ["text"]
     },
     "family": "gemini",
     "release_date": "2026-11-10",
-    "supported_endpoints": [
-      "/chat/completions",
-      "/responses"
-    ]
+    "supported_endpoints": ["/chat/completions", "/responses"]
   },
   {
     "id": "google/gemini-4-neon",
     "name": "Gemini 4 Neon",
     "tier": "open-source",
     "reasoning": true,
-    "reasoningEfforts": [
-      "low",
-      "medium",
-      "high",
-      "xhigh"
-    ],
+    "reasoningEfforts": ["low", "medium", "high", "xhigh"],
     "tool_call": true,
     "cost": {
       "input": 3,
@@ -1827,23 +1273,12 @@
     },
     "attachment": true,
     "modalities": {
-      "input": [
-        "text",
-        "image",
-        "video",
-        "audio",
-        "pdf"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text", "image"],
+      "output": ["text"]
     },
     "family": "gemini",
     "release_date": "2026-11-18",
-    "supported_endpoints": [
-      "/chat/completions",
-      "/responses"
-    ]
+    "supported_endpoints": ["/chat/completions", "/responses"]
   },
   {
     "id": "zai-org/GLM-5",
@@ -1862,19 +1297,12 @@
     },
     "attachment": false,
     "modalities": {
-      "input": [
-        "text"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text"],
+      "output": ["text"]
     },
     "family": "glm",
     "release_date": "2026-02-12",
-    "supported_endpoints": [
-      "/chat/completions",
-      "/responses"
-    ]
+    "supported_endpoints": ["/chat/completions", "/responses"]
   },
   {
     "id": "zai-org/GLM-5.1",
@@ -1893,29 +1321,19 @@
     },
     "attachment": false,
     "modalities": {
-      "input": [
-        "text"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text"],
+      "output": ["text"]
     },
     "family": "glm",
     "release_date": "2026-04-07",
-    "supported_endpoints": [
-      "/chat/completions",
-      "/responses"
-    ]
+    "supported_endpoints": ["/chat/completions", "/responses"]
   },
   {
     "id": "zai-org/GLM-5.2",
     "name": "GLM-5.2",
     "tier": "open-source",
     "reasoning": true,
-    "reasoningEfforts": [
-      "high",
-      "max"
-    ],
+    "reasoningEfforts": ["high", "max"],
     "tool_call": true,
     "cost": {
       "input": 1.4,
@@ -1928,20 +1346,13 @@
     },
     "attachment": false,
     "modalities": {
-      "input": [
-        "text"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text"],
+      "output": ["text"]
     },
     "family": "glm",
     "release_date": "2026-06-13",
     "status": "beta",
-    "supported_endpoints": [
-      "/chat/completions",
-      "/responses"
-    ]
+    "supported_endpoints": ["/chat/completions", "/responses"]
   },
   {
     "id": "zai-org/GLM-5.2-Fast",
@@ -1960,32 +1371,20 @@
     },
     "attachment": true,
     "modalities": {
-      "input": [
-        "text",
-        "image"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text", "image"],
+      "output": ["text"]
     },
     "family": "glm",
     "release_date": "2026-06-13",
     "status": "deprecated",
-    "supported_endpoints": [
-      "/chat/completions",
-      "/responses"
-    ]
+    "supported_endpoints": ["/chat/completions", "/responses"]
   },
   {
     "id": "zai-org/GLM-5.3",
     "name": "GLM-5.3",
     "tier": "open-source",
     "reasoning": true,
-    "reasoningEfforts": [
-      "low",
-      "high",
-      "max"
-    ],
+    "reasoningEfforts": ["low", "high", "max"],
     "tool_call": true,
     "cost": {
       "input": 1.4,
@@ -1998,30 +1397,19 @@
     },
     "attachment": false,
     "modalities": {
-      "input": [
-        "text"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text"],
+      "output": ["text"]
     },
     "family": "glm",
     "release_date": "2026-08-14",
-    "supported_endpoints": [
-      "/chat/completions",
-      "/responses"
-    ]
+    "supported_endpoints": ["/chat/completions", "/responses"]
   },
   {
     "id": "z-ai/glm-5.3-flash",
     "name": "GLM-5.3 Flash",
     "tier": "open-source",
     "reasoning": true,
-    "reasoningEfforts": [
-      "low",
-      "high",
-      "max"
-    ],
+    "reasoningEfforts": ["low", "high", "max"],
     "tool_call": true,
     "cost": {
       "input": 0.15,
@@ -2034,33 +1422,19 @@
     },
     "attachment": true,
     "modalities": {
-      "input": [
-        "text",
-        "image",
-        "video",
-        "pdf"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text", "image"],
+      "output": ["text"]
     },
     "family": "glm-flash",
     "release_date": "2026-08-26",
-    "supported_endpoints": [
-      "/chat/completions",
-      "/messages"
-    ]
+    "supported_endpoints": ["/chat/completions", "/messages"]
   },
   {
     "id": "z-ai/glm-5.3-flashx",
     "name": "GLM-5.3 FlashX",
     "tier": "open-source",
     "reasoning": true,
-    "reasoningEfforts": [
-      "low",
-      "high",
-      "max"
-    ],
+    "reasoningEfforts": ["low", "high", "max"],
     "tool_call": true,
     "cost": {
       "input": 0.37,
@@ -2073,33 +1447,19 @@
     },
     "attachment": true,
     "modalities": {
-      "input": [
-        "text",
-        "image",
-        "video",
-        "pdf"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text", "image"],
+      "output": ["text"]
     },
     "family": "glm-flash",
     "release_date": "2026-09-18",
-    "supported_endpoints": [
-      "/chat/completions",
-      "/responses"
-    ]
+    "supported_endpoints": ["/chat/completions", "/responses"]
   },
   {
     "id": "zai-org/GLM-5.4",
     "name": "GLM-5.4",
     "tier": "open-source",
     "reasoning": true,
-    "reasoningEfforts": [
-      "low",
-      "high",
-      "max"
-    ],
+    "reasoningEfforts": ["low", "high", "max"],
     "tool_call": true,
     "cost": {
       "input": 1.4,
@@ -2112,33 +1472,19 @@
     },
     "attachment": true,
     "modalities": {
-      "input": [
-        "text",
-        "image",
-        "video"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text", "image"],
+      "output": ["text"]
     },
     "family": "glm",
     "release_date": "2026-11-23",
-    "supported_endpoints": [
-      "/chat/completions",
-      "/responses"
-    ]
+    "supported_endpoints": ["/chat/completions", "/responses"]
   },
   {
     "id": "stealth/glyph-cluster:free",
     "name": "Glyph Cluster",
     "tier": "open-source",
     "reasoning": true,
-    "reasoningEfforts": [
-      "low",
-      "medium",
-      "high",
-      "xhigh"
-    ],
+    "reasoningEfforts": ["low", "medium", "high", "xhigh"],
     "tool_call": true,
     "cost": {
       "input": 0,
@@ -2151,31 +1497,18 @@
     },
     "attachment": false,
     "modalities": {
-      "input": [
-        "text"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text"],
+      "output": ["text"]
     },
     "release_date": "2026-10-07",
-    "supported_endpoints": [
-      "/chat/completions",
-      "/responses"
-    ]
+    "supported_endpoints": ["/chat/completions", "/responses"]
   },
   {
     "id": "gpt-5.6-luna",
     "name": "GPT-5.6 Luna",
     "tier": "open-source",
     "reasoning": true,
-    "reasoningEfforts": [
-      "low",
-      "medium",
-      "high",
-      "xhigh",
-      "max"
-    ],
+    "reasoningEfforts": ["low", "medium", "high", "xhigh", "max"],
     "tool_call": true,
     "cost": {
       "input": 0.2,
@@ -2208,34 +1541,19 @@
     },
     "attachment": true,
     "modalities": {
-      "input": [
-        "text",
-        "image",
-        "pdf"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text", "image"],
+      "output": ["text"]
     },
     "family": "gpt-luna",
     "release_date": "2026-07-09",
-    "supported_endpoints": [
-      "/chat/completions",
-      "/responses"
-    ]
+    "supported_endpoints": ["/chat/completions", "/responses"]
   },
   {
     "id": "gpt-5.6-sol",
     "name": "GPT-5.6 Sol",
     "tier": "open-source",
     "reasoning": true,
-    "reasoningEfforts": [
-      "low",
-      "medium",
-      "high",
-      "xhigh",
-      "max"
-    ],
+    "reasoningEfforts": ["low", "medium", "high", "xhigh", "max"],
     "tool_call": true,
     "cost": {
       "input": 5,
@@ -2268,34 +1586,19 @@
     },
     "attachment": true,
     "modalities": {
-      "input": [
-        "text",
-        "image",
-        "pdf"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text", "image"],
+      "output": ["text"]
     },
     "family": "gpt-sol",
     "release_date": "2026-07-09",
-    "supported_endpoints": [
-      "/chat/completions",
-      "/responses"
-    ]
+    "supported_endpoints": ["/chat/completions", "/responses"]
   },
   {
     "id": "gpt-5.6-terra",
     "name": "GPT-5.6 Terra",
     "tier": "open-source",
     "reasoning": true,
-    "reasoningEfforts": [
-      "low",
-      "medium",
-      "high",
-      "xhigh",
-      "max"
-    ],
+    "reasoningEfforts": ["low", "medium", "high", "xhigh", "max"],
     "tool_call": true,
     "cost": {
       "input": 2,
@@ -2328,32 +1631,19 @@
     },
     "attachment": true,
     "modalities": {
-      "input": [
-        "text",
-        "image",
-        "pdf"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text", "image"],
+      "output": ["text"]
     },
     "family": "gpt-terra",
     "release_date": "2026-07-09",
-    "supported_endpoints": [
-      "/chat/completions",
-      "/responses"
-    ]
+    "supported_endpoints": ["/chat/completions", "/responses"]
   },
   {
     "id": "xai/grok-4.5",
     "name": "Grok 4.5",
     "tier": "open-source",
     "reasoning": true,
-    "reasoningEfforts": [
-      "low",
-      "medium",
-      "high"
-    ],
+    "reasoningEfforts": ["low", "medium", "high"],
     "tool_call": true,
     "cost": {
       "input": 2,
@@ -2382,32 +1672,19 @@
     },
     "attachment": true,
     "modalities": {
-      "input": [
-        "text",
-        "image"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text", "image"],
+      "output": ["text"]
     },
     "family": "grok",
     "release_date": "2026-07-08",
-    "supported_endpoints": [
-      "/chat/completions",
-      "/responses"
-    ]
+    "supported_endpoints": ["/chat/completions", "/responses"]
   },
   {
     "id": "xai/grok-4.6",
     "name": "Grok 4.6",
     "tier": "open-source",
     "reasoning": true,
-    "reasoningEfforts": [
-      "low",
-      "medium",
-      "high",
-      "xhigh"
-    ],
+    "reasoningEfforts": ["low", "medium", "high", "xhigh"],
     "tool_call": true,
     "cost": {
       "input": 2,
@@ -2436,32 +1713,19 @@
     },
     "attachment": true,
     "modalities": {
-      "input": [
-        "text",
-        "image"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text", "image"],
+      "output": ["text"]
     },
     "family": "grok",
     "release_date": "2026-08-12",
-    "supported_endpoints": [
-      "/chat/completions",
-      "/responses"
-    ]
+    "supported_endpoints": ["/chat/completions", "/responses"]
   },
   {
     "id": "xai/grok-4.7",
     "name": "Grok 4.7",
     "tier": "open-source",
     "reasoning": true,
-    "reasoningEfforts": [
-      "low",
-      "medium",
-      "high",
-      "xhigh"
-    ],
+    "reasoningEfforts": ["low", "medium", "high", "xhigh"],
     "tool_call": true,
     "cost": {
       "input": 2,
@@ -2490,20 +1754,12 @@
     },
     "attachment": true,
     "modalities": {
-      "input": [
-        "text",
-        "image"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text", "image"],
+      "output": ["text"]
     },
     "family": "grok",
     "release_date": "2026-09-21",
-    "supported_endpoints": [
-      "/chat/completions",
-      "/responses"
-    ]
+    "supported_endpoints": ["/chat/completions", "/responses"]
   },
   {
     "id": "thinkingmachines/inkling",
@@ -2522,33 +1778,19 @@
     },
     "attachment": true,
     "modalities": {
-      "input": [
-        "text",
-        "image"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text", "image"],
+      "output": ["text"]
     },
     "family": "inkling",
     "release_date": "2026-07-15",
-    "supported_endpoints": [
-      "/chat/completions",
-      "/responses"
-    ]
+    "supported_endpoints": ["/chat/completions", "/responses"]
   },
   {
     "id": "thinkingmachines/inkling-2-mini",
     "name": "Inkling 2 Mini",
     "tier": "open-source",
     "reasoning": true,
-    "reasoningEfforts": [
-      "off",
-      "low",
-      "medium",
-      "high",
-      "max"
-    ],
+    "reasoningEfforts": ["off", "low", "medium", "high", "max"],
     "tool_call": true,
     "cost": {
       "input": 0.075,
@@ -2561,19 +1803,12 @@
     },
     "attachment": true,
     "modalities": {
-      "input": [
-        "text",
-        "image"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text", "image"],
+      "output": ["text"]
     },
     "family": "inkling-mini",
     "release_date": "2026-11-20",
-    "supported_endpoints": [
-      "/chat/completions"
-    ]
+    "supported_endpoints": ["/chat/completions"]
   },
   {
     "id": "thinkingmachines/inkling-small",
@@ -2592,21 +1827,12 @@
     },
     "attachment": true,
     "modalities": {
-      "input": [
-        "text",
-        "image",
-        "audio"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text", "image"],
+      "output": ["text"]
     },
     "family": "inkling-small",
     "release_date": "2026-07-30",
-    "supported_endpoints": [
-      "/chat/completions",
-      "/responses"
-    ]
+    "supported_endpoints": ["/chat/completions", "/responses"]
   },
   {
     "id": "moonshotai/Kimi-K2.5",
@@ -2625,21 +1851,12 @@
     },
     "attachment": true,
     "modalities": {
-      "input": [
-        "text",
-        "image",
-        "video"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text", "image"],
+      "output": ["text"]
     },
     "family": "kimi",
     "release_date": "2026-01-27",
-    "supported_endpoints": [
-      "/chat/completions",
-      "/responses"
-    ]
+    "supported_endpoints": ["/chat/completions", "/responses"]
   },
   {
     "id": "moonshotai/Kimi-K2.6",
@@ -2658,21 +1875,12 @@
     },
     "attachment": true,
     "modalities": {
-      "input": [
-        "text",
-        "image",
-        "video"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text", "image"],
+      "output": ["text"]
     },
     "family": "kimi",
     "release_date": "2026-04-20",
-    "supported_endpoints": [
-      "/chat/completions",
-      "/responses"
-    ]
+    "supported_endpoints": ["/chat/completions", "/responses"]
   },
   {
     "id": "moonshotai/Kimi-K2.7-Code",
@@ -2691,21 +1899,12 @@
     },
     "attachment": true,
     "modalities": {
-      "input": [
-        "text",
-        "image",
-        "video"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text", "image"],
+      "output": ["text"]
     },
     "family": "kimi-code",
     "release_date": "2026-06-12",
-    "supported_endpoints": [
-      "/chat/completions",
-      "/responses"
-    ]
+    "supported_endpoints": ["/chat/completions", "/responses"]
   },
   {
     "id": "moonshotai/Kimi-K2.7-Code-Highspeed",
@@ -2724,32 +1923,19 @@
     },
     "attachment": true,
     "modalities": {
-      "input": [
-        "text",
-        "image",
-        "video"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text", "image"],
+      "output": ["text"]
     },
     "family": "kimi-code",
     "release_date": "2026-06-12",
-    "supported_endpoints": [
-      "/chat/completions",
-      "/responses"
-    ]
+    "supported_endpoints": ["/chat/completions", "/responses"]
   },
   {
     "id": "moonshotai/Kimi-K3",
     "name": "Kimi K3",
     "tier": "open-source",
     "reasoning": true,
-    "reasoningEfforts": [
-      "low",
-      "high",
-      "max"
-    ],
+    "reasoningEfforts": ["low", "high", "max"],
     "tool_call": true,
     "cost": {
       "input": 3,
@@ -2762,33 +1948,19 @@
     },
     "attachment": true,
     "modalities": {
-      "input": [
-        "text",
-        "image",
-        "video"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text", "image"],
+      "output": ["text"]
     },
     "family": "kimi",
     "release_date": "2026-07-16",
-    "supported_endpoints": [
-      "/chat/completions",
-      "/responses",
-      "/messages"
-    ]
+    "supported_endpoints": ["/chat/completions", "/responses", "/messages"]
   },
   {
     "id": "moonshotai/Kimi-K3.1-Pro",
     "name": "Kimi K3.1 Pro",
     "tier": "open-source",
     "reasoning": true,
-    "reasoningEfforts": [
-      "low",
-      "high",
-      "max"
-    ],
+    "reasoningEfforts": ["low", "high", "max"],
     "tool_call": true,
     "cost": {
       "input": 2,
@@ -2801,32 +1973,19 @@
     },
     "attachment": true,
     "modalities": {
-      "input": [
-        "text",
-        "image",
-        "pdf"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text", "image"],
+      "output": ["text"]
     },
     "family": "kimi-pro",
     "release_date": "2026-10-23",
-    "supported_endpoints": [
-      "/chat/completions",
-      "/responses"
-    ]
+    "supported_endpoints": ["/chat/completions", "/responses"]
   },
   {
     "id": "inclusionai/ling-3.1-flash",
     "name": "Ling 3.1 Flash",
     "tier": "open-source",
     "reasoning": true,
-    "reasoningEfforts": [
-      "low",
-      "medium",
-      "high"
-    ],
+    "reasoningEfforts": ["low", "medium", "high"],
     "tool_call": true,
     "cost": {
       "input": 0.3,
@@ -2839,29 +1998,19 @@
     },
     "attachment": false,
     "modalities": {
-      "input": [
-        "text"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text"],
+      "output": ["text"]
     },
     "family": "ling-flash",
     "release_date": "2026-09-29",
-    "supported_endpoints": [
-      "/chat/completions"
-    ]
+    "supported_endpoints": ["/chat/completions"]
   },
   {
     "id": "inclusionai/ling-3.1-flash-1019",
     "name": "Ling 3.1 Flash 1019",
     "tier": "open-source",
     "reasoning": true,
-    "reasoningEfforts": [
-      "low",
-      "medium",
-      "high"
-    ],
+    "reasoningEfforts": ["low", "medium", "high"],
     "tool_call": true,
     "cost": {
       "input": 0.3,
@@ -2874,18 +2023,12 @@
     },
     "attachment": false,
     "modalities": {
-      "input": [
-        "text"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text"],
+      "output": ["text"]
     },
     "family": "ling-flash",
     "release_date": "2026-10-30",
-    "supported_endpoints": [
-      "/chat/completions"
-    ]
+    "supported_endpoints": ["/chat/completions"]
   },
   {
     "id": "meituan/LongCat-2.0",
@@ -2904,18 +2047,12 @@
     },
     "attachment": false,
     "modalities": {
-      "input": [
-        "text"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text"],
+      "output": ["text"]
     },
     "family": "longcat",
     "release_date": "2026-06-30",
-    "supported_endpoints": [
-      "/chat/completions"
-    ]
+    "supported_endpoints": ["/chat/completions"]
   },
   {
     "id": "xiaomi/mimo-v2.6-flash",
@@ -2934,22 +2071,12 @@
     },
     "attachment": true,
     "modalities": {
-      "input": [
-        "text",
-        "image",
-        "audio",
-        "video"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text", "image"],
+      "output": ["text"]
     },
     "family": "mimo-flash",
     "release_date": "2026-09-22",
-    "supported_endpoints": [
-      "/chat/completions",
-      "/responses"
-    ]
+    "supported_endpoints": ["/chat/completions", "/responses"]
   },
   {
     "id": "xiaomi/mimo-v2.6-pro",
@@ -2968,22 +2095,12 @@
     },
     "attachment": true,
     "modalities": {
-      "input": [
-        "text",
-        "image",
-        "audio",
-        "video"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text", "image"],
+      "output": ["text"]
     },
     "family": "mimo-pro",
     "release_date": "2026-09-22",
-    "supported_endpoints": [
-      "/chat/completions",
-      "/responses"
-    ]
+    "supported_endpoints": ["/chat/completions", "/responses"]
   },
   {
     "id": "xiaomi/mimo-v2.6-pro-ultraspeed",
@@ -3002,22 +2119,12 @@
     },
     "attachment": true,
     "modalities": {
-      "input": [
-        "text",
-        "image",
-        "audio",
-        "video"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text", "image"],
+      "output": ["text"]
     },
     "family": "mimo-pro",
     "release_date": "2026-09-22",
-    "supported_endpoints": [
-      "/chat/completions",
-      "/responses"
-    ]
+    "supported_endpoints": ["/chat/completions", "/responses"]
   },
   {
     "id": "MiniMaxAI/MiniMax-M2.5",
@@ -3037,19 +2144,12 @@
     },
     "attachment": false,
     "modalities": {
-      "input": [
-        "text"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text"],
+      "output": ["text"]
     },
     "family": "minimax-m",
     "release_date": "2026-02-12",
-    "supported_endpoints": [
-      "/chat/completions",
-      "/responses"
-    ]
+    "supported_endpoints": ["/chat/completions", "/responses"]
   },
   {
     "id": "MiniMaxAI/MiniMax-M2.7",
@@ -3068,30 +2168,19 @@
     },
     "attachment": false,
     "modalities": {
-      "input": [
-        "text"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text"],
+      "output": ["text"]
     },
     "family": "minimax-m",
     "release_date": "2026-03-18",
-    "supported_endpoints": [
-      "/chat/completions",
-      "/responses"
-    ]
+    "supported_endpoints": ["/chat/completions", "/responses"]
   },
   {
     "id": "MiniMaxAI/MiniMax-M3",
     "name": "MiniMax M3",
     "tier": "open-source",
     "reasoning": true,
-    "reasoningEfforts": [
-      "low",
-      "medium",
-      "high"
-    ],
+    "reasoningEfforts": ["low", "medium", "high"],
     "tool_call": true,
     "cost": {
       "input": 0.3,
@@ -3120,34 +2209,19 @@
     },
     "attachment": true,
     "modalities": {
-      "input": [
-        "text",
-        "image",
-        "video"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text", "image"],
+      "output": ["text"]
     },
     "family": "minimax-m",
     "release_date": "2026-06-01",
-    "supported_endpoints": [
-      "/chat/completions",
-      "/responses"
-    ]
+    "supported_endpoints": ["/chat/completions", "/responses"]
   },
   {
     "id": "minimax/minimax-m3.1-flash",
     "name": "MiniMax M3.1 Flash",
     "tier": "open-source",
     "reasoning": true,
-    "reasoningEfforts": [
-      "low",
-      "medium",
-      "high",
-      "xhigh",
-      "max"
-    ],
+    "reasoningEfforts": ["low", "medium", "high", "xhigh", "max"],
     "tool_call": true,
     "cost": {
       "input": 0.15,
@@ -3160,31 +2234,19 @@
     },
     "attachment": true,
     "modalities": {
-      "input": [
-        "text",
-        "image",
-        "video"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text", "image"],
+      "output": ["text"]
     },
     "family": "minimax-m-flash",
     "release_date": "2026-10-19",
-    "supported_endpoints": [
-      "/chat/completions"
-    ]
+    "supported_endpoints": ["/chat/completions"]
   },
   {
     "id": "mistral/mistral-large-4",
     "name": "Mistral Large 4",
     "tier": "open-source",
     "reasoning": true,
-    "reasoningEfforts": [
-      "low",
-      "medium",
-      "high"
-    ],
+    "reasoningEfforts": ["low", "medium", "high"],
     "tool_call": true,
     "cost": {
       "input": 1.36,
@@ -3197,33 +2259,19 @@
     },
     "attachment": true,
     "modalities": {
-      "input": [
-        "text",
-        "image"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text", "image"],
+      "output": ["text"]
     },
     "family": "mistral-large",
     "release_date": "2026-10-05",
-    "supported_endpoints": [
-      "/chat/completions",
-      "/responses"
-    ]
+    "supported_endpoints": ["/chat/completions", "/responses"]
   },
   {
     "id": "meta/muse-ember",
     "name": "Muse Ember",
     "tier": "open-source",
     "reasoning": true,
-    "reasoningEfforts": [
-      "low",
-      "medium",
-      "high",
-      "xhigh",
-      "max"
-    ],
+    "reasoningEfforts": ["low", "medium", "high", "xhigh", "max"],
     "tool_call": true,
     "cost": {
       "input": 0.1,
@@ -3252,36 +2300,19 @@
     },
     "attachment": true,
     "modalities": {
-      "input": [
-        "text",
-        "image",
-        "file",
-        "video",
-        "pdf",
-        "audio"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text", "image"],
+      "output": ["text"]
     },
     "family": "muse-ember",
     "release_date": "2026-11-09",
-    "supported_endpoints": [
-      "/chat/completions",
-      "/responses"
-    ]
+    "supported_endpoints": ["/chat/completions", "/responses"]
   },
   {
     "id": "meta/muse-spark-1.1",
     "name": "Muse Spark 1.1",
     "tier": "open-source",
     "reasoning": true,
-    "reasoningEfforts": [
-      "low",
-      "medium",
-      "high",
-      "xhigh"
-    ],
+    "reasoningEfforts": ["low", "medium", "high", "xhigh"],
     "tool_call": true,
     "cost": {
       "input": 1.25,
@@ -3294,35 +2325,19 @@
     },
     "attachment": true,
     "modalities": {
-      "input": [
-        "text",
-        "image",
-        "pdf",
-        "video",
-        "audio"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text", "image"],
+      "output": ["text"]
     },
     "family": "muse-spark",
     "release_date": "2026-04-08",
-    "supported_endpoints": [
-      "/chat/completions",
-      "/responses"
-    ]
+    "supported_endpoints": ["/chat/completions", "/responses"]
   },
   {
     "id": "meta/muse-spark-1.2",
     "name": "Muse Spark 1.2",
     "tier": "open-source",
     "reasoning": true,
-    "reasoningEfforts": [
-      "low",
-      "medium",
-      "high",
-      "xhigh"
-    ],
+    "reasoningEfforts": ["low", "medium", "high", "xhigh"],
     "tool_call": true,
     "cost": {
       "input": 1.25,
@@ -3335,35 +2350,19 @@
     },
     "attachment": true,
     "modalities": {
-      "input": [
-        "text",
-        "image",
-        "video",
-        "pdf",
-        "audio"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text", "image"],
+      "output": ["text"]
     },
     "family": "muse-spark",
     "release_date": "2026-08-05",
-    "supported_endpoints": [
-      "/chat/completions",
-      "/responses"
-    ]
+    "supported_endpoints": ["/chat/completions", "/responses"]
   },
   {
     "id": "meta/muse-spark-1.2-contributor",
     "name": "Muse Spark 1.2 Contributor",
     "tier": "open-source",
     "reasoning": true,
-    "reasoningEfforts": [
-      "low",
-      "medium",
-      "high",
-      "xhigh"
-    ],
+    "reasoningEfforts": ["low", "medium", "high", "xhigh"],
     "tool_call": true,
     "cost": {
       "input": 0.1,
@@ -3376,36 +2375,19 @@
     },
     "attachment": true,
     "modalities": {
-      "input": [
-        "text",
-        "image",
-        "video",
-        "pdf",
-        "audio"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text", "image"],
+      "output": ["text"]
     },
     "family": "muse-spark",
     "release_date": "2026-08-05",
-    "supported_endpoints": [
-      "/chat/completions",
-      "/responses"
-    ]
+    "supported_endpoints": ["/chat/completions", "/responses"]
   },
   {
     "id": "meta/muse-spark-1.3",
     "name": "Muse Spark 1.3",
     "tier": "open-source",
     "reasoning": true,
-    "reasoningEfforts": [
-      "low",
-      "medium",
-      "high",
-      "xhigh",
-      "max"
-    ],
+    "reasoningEfforts": ["low", "medium", "high", "xhigh", "max"],
     "tool_call": true,
     "cost": {
       "input": 1.25,
@@ -3418,35 +2400,19 @@
     },
     "attachment": true,
     "modalities": {
-      "input": [
-        "text",
-        "image",
-        "video",
-        "pdf",
-        "audio"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text", "image"],
+      "output": ["text"]
     },
     "family": "muse-spark",
     "release_date": "2026-09-02",
-    "supported_endpoints": [
-      "/chat/completions",
-      "/responses"
-    ]
+    "supported_endpoints": ["/chat/completions", "/responses"]
   },
   {
     "id": "meta/muse-spark-1.3-contributor",
     "name": "Muse Spark 1.3 Contributor",
     "tier": "open-source",
     "reasoning": true,
-    "reasoningEfforts": [
-      "low",
-      "medium",
-      "high",
-      "xhigh"
-    ],
+    "reasoningEfforts": ["low", "medium", "high", "xhigh"],
     "tool_call": true,
     "cost": {
       "input": 0.1,
@@ -3459,34 +2425,19 @@
     },
     "attachment": true,
     "modalities": {
-      "input": [
-        "text",
-        "image",
-        "video",
-        "pdf",
-        "audio"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text", "image"],
+      "output": ["text"]
     },
     "family": "muse-spark",
     "release_date": "2026-09-02",
-    "supported_endpoints": [
-      "/chat/completions",
-      "/responses"
-    ]
+    "supported_endpoints": ["/chat/completions", "/responses"]
   },
   {
     "id": "meta/muse-spark-open",
     "name": "Muse Spark Open",
     "tier": "open-source",
     "reasoning": true,
-    "reasoningEfforts": [
-      "low",
-      "medium",
-      "high"
-    ],
+    "reasoningEfforts": ["low", "medium", "high"],
     "tool_call": true,
     "cost": {
       "input": 1.25,
@@ -3499,33 +2450,19 @@
     },
     "attachment": true,
     "modalities": {
-      "input": [
-        "text",
-        "image",
-        "video"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text", "image"],
+      "output": ["text"]
     },
     "family": "muse-spark",
     "release_date": "2026-10-15",
-    "supported_endpoints": [
-      "/chat/completions",
-      "/responses"
-    ]
+    "supported_endpoints": ["/chat/completions", "/responses"]
   },
   {
     "id": "meta/muse-wonder-1.0",
     "name": "Muse Wonder",
     "tier": "open-source",
     "reasoning": true,
-    "reasoningEfforts": [
-      "low",
-      "medium",
-      "high",
-      "xhigh"
-    ],
+    "reasoningEfforts": ["low", "medium", "high", "xhigh"],
     "tool_call": true,
     "cost": {
       "input": 4,
@@ -3538,24 +2475,12 @@
     },
     "attachment": true,
     "modalities": {
-      "input": [
-        "text",
-        "image",
-        "file",
-        "video",
-        "pdf",
-        "audio"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text", "image"],
+      "output": ["text"]
     },
     "family": "muse-wonder",
     "release_date": "2026-10-12",
-    "supported_endpoints": [
-      "/chat/completions",
-      "/responses"
-    ]
+    "supported_endpoints": ["/chat/completions", "/responses"]
   },
   {
     "id": "nvidia/nemotron-3-ultra-550b-a55b",
@@ -3574,30 +2499,19 @@
     },
     "attachment": false,
     "modalities": {
-      "input": [
-        "text"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text"],
+      "output": ["text"]
     },
     "family": "nemotron-ultra",
     "release_date": "2026-06-04",
-    "supported_endpoints": [
-      "/chat/completions",
-      "/responses"
-    ]
+    "supported_endpoints": ["/chat/completions", "/responses"]
   },
   {
     "id": "nvidia/nemotron-3.5-super-vl",
     "name": "Nemotron 3.5 Super VL",
     "tier": "open-source",
     "reasoning": true,
-    "reasoningEfforts": [
-      "low",
-      "medium",
-      "high"
-    ],
+    "reasoningEfforts": ["low", "medium", "high"],
     "tool_call": true,
     "cost": {
       "input": 0.2,
@@ -3610,21 +2524,12 @@
     },
     "attachment": true,
     "modalities": {
-      "input": [
-        "text",
-        "image",
-        "video"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text", "image"],
+      "output": ["text"]
     },
     "family": "nemotron-super",
     "release_date": "2026-10-15",
-    "supported_endpoints": [
-      "/chat/completions",
-      "/responses"
-    ]
+    "supported_endpoints": ["/chat/completions", "/responses"]
   },
   {
     "id": "ornith/ornith-1.5-122b",
@@ -3643,19 +2548,12 @@
     },
     "attachment": true,
     "modalities": {
-      "input": [
-        "text",
-        "image"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text", "image"],
+      "output": ["text"]
     },
     "family": "ornith",
     "release_date": "2026-10-20",
-    "supported_endpoints": [
-      "/chat/completions"
-    ]
+    "supported_endpoints": ["/chat/completions"]
   },
   {
     "id": "Qwen/Qwen3.6-Max-Preview",
@@ -3675,19 +2573,12 @@
     },
     "attachment": false,
     "modalities": {
-      "input": [
-        "text"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text"],
+      "output": ["text"]
     },
     "family": "qwen-max",
     "release_date": "2026-04-20",
-    "supported_endpoints": [
-      "/chat/completions",
-      "/responses"
-    ]
+    "supported_endpoints": ["/chat/completions", "/responses"]
   },
   {
     "id": "Qwen/Qwen3.6-Plus",
@@ -3724,21 +2615,12 @@
     },
     "attachment": true,
     "modalities": {
-      "input": [
-        "text",
-        "image",
-        "video"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text", "image"],
+      "output": ["text"]
     },
     "family": "qwen-plus",
     "release_date": "2026-04-02",
-    "supported_endpoints": [
-      "/chat/completions",
-      "/responses"
-    ]
+    "supported_endpoints": ["/chat/completions", "/responses"]
   },
   {
     "id": "Qwen/Qwen3.7-Flash",
@@ -3781,21 +2663,12 @@
     },
     "attachment": true,
     "modalities": {
-      "input": [
-        "text",
-        "image",
-        "video"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text", "image"],
+      "output": ["text"]
     },
     "family": "qwen-flash",
     "release_date": "2026-07-15",
-    "supported_endpoints": [
-      "/chat/completions",
-      "/responses"
-    ]
+    "supported_endpoints": ["/chat/completions", "/responses"]
   },
   {
     "id": "Qwen/Qwen3.7-Max",
@@ -3835,19 +2708,12 @@
     },
     "attachment": false,
     "modalities": {
-      "input": [
-        "text"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text"],
+      "output": ["text"]
     },
     "family": "qwen-max",
     "release_date": "2026-05-21",
-    "supported_endpoints": [
-      "/chat/completions",
-      "/responses"
-    ]
+    "supported_endpoints": ["/chat/completions", "/responses"]
   },
   {
     "id": "Qwen/Qwen3.7-Plus",
@@ -3883,32 +2749,19 @@
     },
     "attachment": true,
     "modalities": {
-      "input": [
-        "text",
-        "image",
-        "video"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text", "image"],
+      "output": ["text"]
     },
     "family": "qwen-plus",
     "release_date": "2026-06-02",
-    "supported_endpoints": [
-      "/chat/completions",
-      "/responses"
-    ]
+    "supported_endpoints": ["/chat/completions", "/responses"]
   },
   {
     "id": "Qwen/Qwen3.8-27B",
     "name": "Qwen 3.8 27B",
     "tier": "open-source",
     "reasoning": true,
-    "reasoningEfforts": [
-      "low",
-      "medium",
-      "xhigh"
-    ],
+    "reasoningEfforts": ["low", "medium", "xhigh"],
     "tool_call": true,
     "cost": {
       "input": 0.4,
@@ -3921,33 +2774,19 @@
     },
     "attachment": true,
     "modalities": {
-      "input": [
-        "text",
-        "image",
-        "video",
-        "pdf"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text", "image"],
+      "output": ["text"]
     },
     "family": "qwen",
     "release_date": "2026-08-14",
-    "supported_endpoints": [
-      "/chat/completions",
-      "/responses"
-    ]
+    "supported_endpoints": ["/chat/completions", "/responses"]
   },
   {
     "id": "Qwen/Qwen3.8-Flash",
     "name": "Qwen 3.8 Flash",
     "tier": "open-source",
     "reasoning": true,
-    "reasoningEfforts": [
-      "low",
-      "medium",
-      "xhigh"
-    ],
+    "reasoningEfforts": ["low", "medium", "xhigh"],
     "tool_call": true,
     "cost": {
       "input": 0.16,
@@ -3960,31 +2799,19 @@
     },
     "attachment": true,
     "modalities": {
-      "input": [
-        "text",
-        "image",
-        "video"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text", "image"],
+      "output": ["text"]
     },
     "family": "qwen-flash",
     "release_date": "2026-08-26",
-    "supported_endpoints": [
-      "/chat/completions"
-    ]
+    "supported_endpoints": ["/chat/completions"]
   },
   {
     "id": "Qwen/Qwen3.8-Max",
     "name": "Qwen 3.8 Max",
     "tier": "open-source",
     "reasoning": true,
-    "reasoningEfforts": [
-      "low",
-      "medium",
-      "xhigh"
-    ],
+    "reasoningEfforts": ["low", "medium", "xhigh"],
     "tool_call": true,
     "cost": {
       "input": 2,
@@ -3998,33 +2825,19 @@
     },
     "attachment": true,
     "modalities": {
-      "input": [
-        "text",
-        "image",
-        "video",
-        "pdf"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text", "image"],
+      "output": ["text"]
     },
     "family": "qwen-max",
     "release_date": "2026-08-03",
-    "supported_endpoints": [
-      "/chat/completions",
-      "/responses"
-    ]
+    "supported_endpoints": ["/chat/completions", "/responses"]
   },
   {
     "id": "Qwen/Qwen3.8-Max-0902",
     "name": "Qwen 3.8 Max 0902",
     "tier": "open-source",
     "reasoning": true,
-    "reasoningEfforts": [
-      "low",
-      "medium",
-      "xhigh"
-    ],
+    "reasoningEfforts": ["low", "medium", "xhigh"],
     "tool_call": true,
     "cost": {
       "input": 2,
@@ -4037,31 +2850,19 @@
     },
     "attachment": true,
     "modalities": {
-      "input": [
-        "text",
-        "image",
-        "video"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text", "image"],
+      "output": ["text"]
     },
     "family": "qwen-max",
     "release_date": "2026-09-02",
-    "supported_endpoints": [
-      "/chat/completions"
-    ]
+    "supported_endpoints": ["/chat/completions"]
   },
   {
     "id": "Qwen/Qwen3.8-Max-Prime",
     "name": "Qwen 3.8 Max Prime",
     "tier": "open-source",
     "reasoning": true,
-    "reasoningEfforts": [
-      "low",
-      "medium",
-      "xhigh"
-    ],
+    "reasoningEfforts": ["low", "medium", "xhigh"],
     "tool_call": true,
     "cost": {
       "input": 4,
@@ -4075,32 +2876,19 @@
     },
     "attachment": true,
     "modalities": {
-      "input": [
-        "text",
-        "image",
-        "video"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text", "image"],
+      "output": ["text"]
     },
     "family": "qwen-max",
     "release_date": "2026-09-23",
-    "supported_endpoints": [
-      "/chat/completions",
-      "/responses"
-    ]
+    "supported_endpoints": ["/chat/completions", "/responses"]
   },
   {
     "id": "Qwen/Qwen3.8-Omni-Flash",
     "name": "Qwen 3.8 Omni Flash",
     "tier": "open-source",
     "reasoning": true,
-    "reasoningEfforts": [
-      "low",
-      "medium",
-      "xhigh"
-    ],
+    "reasoningEfforts": ["low", "medium", "xhigh"],
     "tool_call": true,
     "cost": {
       "input": 0.15,
@@ -4113,34 +2901,19 @@
     },
     "attachment": true,
     "modalities": {
-      "input": [
-        "text",
-        "image",
-        "audio",
-        "video"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text", "image"],
+      "output": ["text"]
     },
     "family": "qwen-omni-flash",
     "release_date": "2026-09-17",
-    "supported_endpoints": [
-      "/chat/completions",
-      "/responses"
-    ]
+    "supported_endpoints": ["/chat/completions", "/responses"]
   },
   {
     "id": "Qwen/Qwen4-Max",
     "name": "Qwen 4 Max",
     "tier": "open-source",
     "reasoning": true,
-    "reasoningEfforts": [
-      "off",
-      "low",
-      "high",
-      "xhigh"
-    ],
+    "reasoningEfforts": ["off", "low", "high", "xhigh"],
     "tool_call": true,
     "cost": {
       "input": 1.5,
@@ -4154,21 +2927,12 @@
     },
     "attachment": true,
     "modalities": {
-      "input": [
-        "text",
-        "image",
-        "video"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text", "image"],
+      "output": ["text"]
     },
     "family": "qwen-max",
     "release_date": "2026-11-16",
-    "supported_endpoints": [
-      "/chat/completions",
-      "/responses"
-    ]
+    "supported_endpoints": ["/chat/completions", "/responses"]
   },
   {
     "id": "stepfun/Step-3.5-Flash",
@@ -4188,19 +2952,12 @@
     },
     "attachment": false,
     "modalities": {
-      "input": [
-        "text"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text"],
+      "output": ["text"]
     },
     "family": "step-flash",
     "release_date": "2026-01-29",
-    "supported_endpoints": [
-      "/chat/completions",
-      "/responses"
-    ]
+    "supported_endpoints": ["/chat/completions", "/responses"]
   },
   {
     "id": "stepfun/Step-3.7-Flash",
@@ -4220,34 +2977,19 @@
     },
     "attachment": true,
     "modalities": {
-      "input": [
-        "text",
-        "image",
-        "video"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text", "image"],
+      "output": ["text"]
     },
     "family": "step-flash",
     "release_date": "2026-05-29",
-    "supported_endpoints": [
-      "/chat/completions",
-      "/responses"
-    ]
+    "supported_endpoints": ["/chat/completions", "/responses"]
   },
   {
     "id": "stepfun/Step-5",
     "name": "Step 5",
     "tier": "open-source",
     "reasoning": true,
-    "reasoningEfforts": [
-      "low",
-      "medium",
-      "high",
-      "xhigh",
-      "max"
-    ],
+    "reasoningEfforts": ["low", "medium", "high", "xhigh", "max"],
     "tool_call": true,
     "cost": {
       "input": 1,
@@ -4261,20 +3003,12 @@
     },
     "attachment": true,
     "modalities": {
-      "input": [
-        "text",
-        "image",
-        "video"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text", "image"],
+      "output": ["text"]
     },
     "family": "step",
     "release_date": "2026-12-01",
-    "supported_endpoints": [
-      "/chat/completions"
-    ]
+    "supported_endpoints": ["/chat/completions"]
   },
   {
     "id": "tencent/hy3-paid",
@@ -4294,30 +3028,19 @@
     },
     "attachment": false,
     "modalities": {
-      "input": [
-        "text"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text"],
+      "output": ["text"]
     },
     "family": "hy",
     "release_date": "2026-07-06",
-    "supported_endpoints": [
-      "/chat/completions",
-      "/responses"
-    ]
+    "supported_endpoints": ["/chat/completions", "/responses"]
   },
   {
     "id": "tencent/hy4",
     "name": "Tencent Hy4",
     "tier": "open-source",
     "reasoning": true,
-    "reasoningEfforts": [
-      "low",
-      "medium",
-      "high"
-    ],
+    "reasoningEfforts": ["low", "medium", "high"],
     "tool_call": true,
     "cost": {
       "input": 0.834,
@@ -4331,29 +3054,19 @@
     },
     "attachment": true,
     "modalities": {
-      "input": [
-        "text",
-        "image"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text", "image"],
+      "output": ["text"]
     },
     "family": "hy",
     "release_date": "2026-11-04",
-    "supported_endpoints": [
-      "/chat/completions"
-    ]
+    "supported_endpoints": ["/chat/completions"]
   },
   {
     "id": "tencent/hy4-flash",
     "name": "Tencent Hy4 Flash",
     "tier": "open-source",
     "reasoning": true,
-    "reasoningEfforts": [
-      "off",
-      "high"
-    ],
+    "reasoningEfforts": ["off", "high"],
     "tool_call": true,
     "cost": {
       "input": 0.07,
@@ -4367,30 +3080,19 @@
     },
     "attachment": true,
     "modalities": {
-      "input": [
-        "text",
-        "image"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text", "image"],
+      "output": ["text"]
     },
     "family": "hy-flash",
     "release_date": "2026-11-16",
-    "supported_endpoints": [
-      "/chat/completions"
-    ]
+    "supported_endpoints": ["/chat/completions"]
   },
   {
     "id": "tencent/hy4-preview",
     "name": "Tencent Hy4 Preview",
     "tier": "open-source",
     "reasoning": true,
-    "reasoningEfforts": [
-      "low",
-      "medium",
-      "high"
-    ],
+    "reasoningEfforts": ["low", "medium", "high"],
     "tool_call": true,
     "cost": {
       "input": 0.834,
@@ -4404,17 +3106,11 @@
     },
     "attachment": false,
     "modalities": {
-      "input": [
-        "text"
-      ],
-      "output": [
-        "text"
-      ]
+      "input": ["text"],
+      "output": ["text"]
     },
     "family": "hy",
     "release_date": "2026-08-28",
-    "supported_endpoints": [
-      "/chat/completions"
-    ]
+    "supported_endpoints": ["/chat/completions"]
   }
 ]

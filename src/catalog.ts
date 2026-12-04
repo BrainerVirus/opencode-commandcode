@@ -841,10 +841,14 @@ export function modelApi(entry: Pick<ModelEntry, "id" | "supported_endpoints">):
       return path === route || path.endsWith(`/${route}`);
     }) ?? false;
 
-  if (supports("messages")) return "messages";
+  const claude = usesAnthropicMessagesApi(entry.id);
+  const messages = supports("messages");
+  if (claude && messages) return "messages";
   if (supports("chat/completions")) return "chat";
-  if (supports("responses")) return "responses";
-  return usesAnthropicMessagesApi(entry.id) ? "messages" : "chat";
+  const responses = supports("responses");
+  if (messages && !responses) return "messages";
+  if (responses && !messages) return "responses";
+  return claude ? "messages" : "chat";
 }
 
 export function generateOpencodeModels(entries: ModelEntry[]): Record<string, unknown> {

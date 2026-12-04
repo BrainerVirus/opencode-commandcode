@@ -273,11 +273,14 @@ describe("generateOpencodeModels", () => {
       "claude-sonnet-4-6",
       "claude-fable-5",
       "claude-fable-5-1",
+      "claude-fable-5-2",
       "claude-opus-5-5",
       "claude-opus-5",
       "claude-opus-4-8",
       "claude-opus-4-7",
       "claude-haiku-4-5-20251001",
+      "claude-haiku-5-5",
+      "claude-sonnet-5-5",
     ];
     const models = generateOpencodeModels(
       ids.map((id) => ({
@@ -288,6 +291,7 @@ describe("generateOpencodeModels", () => {
         tool_call: true,
         cost: { input: 1, output: 2 },
         limit: { context: 200000, output: 16000 },
+        supported_endpoints: ["/messages"],
       })),
     );
     for (const id of ids) {
@@ -349,26 +353,24 @@ describe("generateOpencodeModels", () => {
     expect((models["gemini-3.5-flash"] as Record<string, any>).provider).toBeUndefined();
   });
 
-  test("prefers Messages, then Chat Completions, then Responses and keeps the Claude fallback", () => {
-    expect(
-      modelApi({ id: "vendor/model", supported_endpoints: ["/v1/messages", "/v1/responses"] }),
-    ).toBe("messages");
-    expect(
-      modelApi({
-        id: "deepseek/model",
-        supported_endpoints: ["/v1/chat/completions", "/v1/responses"],
-      }),
-    ).toBe("chat");
-    expect(modelApi({ id: "openai/model", supported_endpoints: ["/v1/responses"] })).toBe(
-      "responses",
-    );
-    expect(modelApi({ id: "vendor/model", supported_endpoints: ["/v1/messages"] })).toBe(
-      "messages",
-    );
-    expect(
-      modelApi({ id: "claude-sonnet-4-6", supported_endpoints: ["/v1/chat/completions"] }),
-    ).toBe("chat");
-    expect(modelApi({ id: "claude-sonnet-4-6" })).toBe("messages");
+  const chatResponsesMessages = ["/chat/completions", "/responses", "/messages"];
+  test.each([
+    ["deepseek/deepseek-v4-flash", chatResponsesMessages, "chat"],
+    ["deepseek/deepseek-v4.1-flash", chatResponsesMessages, "chat"],
+    ["moonshotai/Kimi-K3", chatResponsesMessages, "chat"],
+    ["z-ai/glm-5.3-flash", ["/chat/completions", "/messages"], "chat"],
+    ["amazon/ergo-1.0", chatResponsesMessages, "chat"],
+    ["claude-sonnet-4-6", ["/messages"], "messages"],
+    ["anthropic/claude-sonnet-4-6", chatResponsesMessages, "messages"],
+    ["vendor/messages-only", ["/v1/messages"], "messages"],
+    ["vendor/responses-only", ["/v1/responses"], "responses"],
+    ["vendor/messages-and-responses", ["/v1/messages", "/v1/responses"], "chat"],
+    ["deepseek/model", ["/v1/chat/completions", "/v1/responses"], "chat"],
+    ["claude-sonnet-4-6", ["/v1/chat/completions"], "chat"],
+    ["claude-sonnet-4-6", undefined, "messages"],
+    ["vendor/model", undefined, "chat"],
+  ] as const)("routes %s with endpoints %j through %s", (id, endpoints, expected) => {
+    expect(modelApi({ id, supported_endpoints: endpoints && [...endpoints] })).toBe(expected);
   });
 
   test("emits attachment and modalities, defaulting to text-only", () => {
