@@ -505,6 +505,29 @@ describe("loadCatalogFromBundle", () => {
     expect(sonnet!.reasoningEfforts).toEqual(["low", "high"]);
   });
 
+  test("binds the inline provider enum assigned inside an outer member read (1.94 shape)", () => {
+    // command-code 1.94.0: an earlier rich `Bi={...}` enum wins extractBestProviderEnum,
+    // while the catalog reads the inline `X_=(Q_={...}).VERCEL_AI_GATEWAY` enum.
+    const source = [
+      'zs=[(qs={ANTHROPIC:"anthropic",COPILOT:"github-copilot"}).ANTHROPIC,qs.COPILOT],',
+      '__name(getLabel,"getLabel"),Bi={ANTHROPIC:"anthropic",OPENAI:"openai",VERCEL_AI_GATEWAY:"vercel-ai-gateway",OPENROUTER:"openrouter"},Ui={[qs.ANTHROPIC]:{models:[Bi.ANTHROPIC]}};',
+      'x$=__esm({"constants.ts"(){__name(getBinaryCommand,"getBinaryCommand"),',
+      'X_=(Q_={ANTHROPIC:"anthropic",OPENAI:"openai",VERCEL_AI_GATEWAY:"vercel-ai-gateway",OPENROUTER:"openrouter"}).VERCEL_AI_GATEWAY,',
+      'n$="responses",o$=t$="chatComplete",r$={',
+      'SONNET_4_6:{id:"claude-sonnet-4-6",inputModalities:["text","image"],provider:Q_.ANTHROPIC,spec:t$,label:"Sonnet",name:"Claude Sonnet 4.6",description:"d",reasoningEfforts:["low","high"],contextWindow:1e6},',
+      'GPT_X:{id:"gpt-5.5",provider:Q_.OPENAI,spec:n$,label:"GPT",name:"GPT-5.5",description:"d",inputModalities:["text"]},',
+      'GLM_X:{id:"zai-org/GLM-5.1",provider:X_,spec:t$,label:"GLM",name:"GLM-5.1",description:"d"}',
+      "}}});",
+    ].join("");
+
+    const entries = loadCatalogFromBundle(source);
+    const byId = new Map(entries.map((e) => [e.id, e]));
+    expect(byId.get("claude-sonnet-4-6")?.tier).toBe("premium");
+    expect(byId.get("claude-sonnet-4-6")?.limit.context).toBe(1000000);
+    expect(byId.get("gpt-5.5")?.tier).toBe("premium");
+    expect(byId.get("zai-org/GLM-5.1")?.tier).toBe("open-source");
+  });
+
   test("surfaces the real eval error when no candidate evaluates", () => {
     // Bundle shape where the catalog references an unbindable identifier:
     // the thrown error must name it, not the generic extraction failure.

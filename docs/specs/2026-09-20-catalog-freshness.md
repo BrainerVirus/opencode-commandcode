@@ -47,6 +47,16 @@ Unavailable entries are not emitted with OpenCode `status: "deprecated"`. OpenCo
 
 Removing a model from the provider map must not edit OpenCode's favorites, recents, variants, or other local state. Existing unresolved state remains OpenCode-owned and can resolve again if the exact ID returns in a later catalog.
 
+### Supported bundle binding shapes
+
+The extractor evaluates the catalog object with bindings read from the 12,000 characters before the catalog anchor. It supports:
+
+- string constants and aliases (`KR="chatComplete"`, `$R="vercel-ai-gateway"`, `tI=Qx`);
+- the provider enum found by `extractBestProviderEnum` (`(Wt={...})`, `Bi={...}`); and
+- inline enums assigned inside an outer member read, introduced in `command-code@1.94.0`: `X_=(Q_={ANTHROPIC:"anthropic",OPENAI:"openai",VERCEL_AI_GATEWAY:"vercel-ai-gateway",OPENROUTER:"openrouter"}).VERCEL_AI_GATEWAY`. The inner name (`Q_`) binds to the evaluated object and the outer name (`X_`) binds to the member's string value, so entries such as `provider:Q_.ANTHROPIC` and `provider:X_` evaluate.
+
+The inline form is needed because the bundle can contain an earlier, unrelated provider enum that `extractBestProviderEnum` selects first (`Bi` in 1.94.0). A new unbound shape surfaces as `Could not evaluate model catalog: <name> is not defined` and needs a regression fixture that mirrors it.
+
 ### Safe synchronization
 
 Availability filtering occurs in CI and explicit maintainer synchronization, never during plugin startup.
