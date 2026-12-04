@@ -32,7 +32,7 @@ command-code npm publish
         ├─ fill costs (CLI → official docs → free SKUs → models.dev → placeholder)
         ├─ write models.json + _version.txt + manifest.json
         │
-        ├─ SUCCESS ──► open fix(catalog) PR ──► auto-merge after checks ──► semantic-release npm publish + GitHub Release
+        ├─ SUCCESS ──► close catalog-break issues; open fix(catalog) PR if changed ──► auto-merge after checks ──► semantic-release npm publish + GitHub Release
         │
         └─ MODEL FAIL ──► open/update issue (catalog-break) ──► fail workflow
              COST GAPS only ──► degraded manifest ──► still release (patch)
@@ -135,8 +135,9 @@ Steps:
 5. Sanity floor: `modelCount >= max(20, floor(lastSuccessfulModelCount * 0.5))`. `lastSuccessfulModelCount` is `modelCount` from the last committed manifest with `status` `healthy` or `degraded`. Fail as `broken` if below. If no prior manifest, use `20`.
 6. Write `models.json`, `_version.txt`, `manifest.json` (semantic-release owns `package.json` versions).
 7. CI on the opened PR runs unit tests (including the 1.38 costless fixture).
-8. If status is `broken`: call issue opener, fail job.
-9. If generated catalog files changed: commit to `chore/catalog-sync` as `fix(catalog): sync command-code@X`, open/update the PR to `main`, and queue `gh pr merge --auto --squash --delete-branch`.
+8. If the extractor fails: report the incident with the extractor's stderr, then fail the job.
+9. If extraction succeeds: resolve open catalog-break issues, even if the catalog did not change. A run that skips extraction does not resolve anything.
+10. If generated catalog files changed: commit to `chore/catalog-sync` as `fix(catalog): sync command-code@X`, open/update the PR to `main`, and queue `gh pr merge --auto --squash --delete-branch`.
 
 Commit strategy (locked):
 - **Bot PR, not direct pushes:** catalog-only generated files (`models.json`, `manifest.json`, `_version.txt`) go to `chore/catalog-sync` with a `fix(catalog)` commit subject, and auto-merge after the required checks.
@@ -145,28 +146,24 @@ Commit strategy (locked):
 
 ponytail: auto-merge is for deterministic generated data only.
 
-Workflow permissions: `contents: write`, `issues: write`, `pull-requests: write`. PRs are opened with `RELEASE_SYNC_TOKEN` (PAT) so GitHub starts CI on the branch; `GITHUB_TOKEN`-opened PRs do not trigger workflows. `CATALOG_PUSH_TOKEN` remains a fallback secret name.
+Workflow permissions: `contents: write`, `issues: write`, `pull-requests: write`. Scheduled and manual runs share a concurrency group and do not cancel an active run; the job has a 15-minute timeout. `RELEASE_SYNC_TOKEN` (PAT) is required for checkout and GitHub CLI commands. The job fails before checkout if it is missing, and fails if ensuring the automation labels fails. There is no token fallback: `GITHUB_TOKEN`-opened PRs do not trigger workflows.
 
-### 2. `catalog-break-issue.yml` (called from sync on failure)
+### 2. Catalog-break incident reporter (called from `catalog-sync.yml`)
 
-When model extraction fails:
-1. Search open issues with label `catalog-break`.
-2. If none: create issue from template (see below).
-3. If one exists: add comment with new `command-code` version + error snippet + link to failed workflow run.
-4. Do **not** publish npm release.
+The reporter scans the repository's open issue titles for the exact format below, independent of labels. It uses the paginated issue listing rather than the GitHub search index, so a new or renamed issue need not wait to be indexed. It passes GitHub CLI arguments without a shell and sends Markdown over stdin with `--body-file -`.
 
 Issue title format:
 `[catalog-break] command-code@X.Y.Z — model extraction failed`
 
-Issue body includes:
-- failed command-code version
-- extraction error message
-- link to workflow run logs
-- checklist for manual fix (`src/catalog.ts` anchors, tests, re-run sync)
-- current bundled catalog version still in use
+When extraction fails:
 
-When a subsequent sync succeeds after manual fix:
-- auto-close open `catalog-break` issues with comment referencing fix commit + release tag
+1. Fingerprint the Command Code version and normalized error signature (ignoring timestamps, absolute paths, and whitespace variation). Track the fingerprint, version, first/last sightings, and consecutive count in a hidden `<!-- cc-alert-state:{...} -->` marker in the issue body.
+2. With no matching open issue, create one. Otherwise, prefer an issue already tracking the current fingerprint, then any tracked issue, then the newest matching legacy issue. Create or edit the issue with assignee `BrainerVirus` and labels `catalog-break` and `automation`; verify both labels afterward.
+3. A repeated fingerprint edits the body and increments the count without a comment. A different fingerprint resets the count and first-seen time, updates the same issue's title and body, and adds one comment identifying the change.
+4. Close any other matching open issues as duplicates, leaving a comment that points to the surviving issue.
+5. The body includes the failed version and tarball URL, the extractor's stderr, `extractor-regression` or `transient` classification, the fingerprint and sightings, the last-good bundled version and age, a likely cause and troubleshooting checklist, and a link to the failed run. The issue body and recurrence comment preserve the full diagnostic unless it would exceed GitHub's 65,536-character limit; if so, they show `[truncated: N chars omitted]`. Failed extraction does not publish an npm release.
+
+Successful extraction closes every matching open issue, including unlabeled legacy duplicates, with a comment referencing the checkout commit that proved recovery and its latest reachable release tag (when present). The tag is not a promise that a new release has been published.
 
 ## npm Release Policy
 
@@ -242,17 +239,17 @@ Commit **extracted snapshots** (model JSON + expected counts/errors), not the pr
 
 `.github/ISSUE_TEMPLATE/catalog-break.yml`:
 - labels: `catalog-break`, `automation`
-- assignee: repo owner (if configured)
+- assignee: `BrainerVirus`
 - fields: command-code version, error, workflow URL
 
 ## Secrets and Permissions
 
 | Secret | Purpose |
 |---|---|
-| `NPMJS` | npm **Automation** token, mapped to `NPM_TOKEN` and `NODE_AUTH_TOKEN`; publishes the plugin package (`brainervirus`) |
 | `RELEASE_SYNC_TOKEN` | PAT; opens bot PRs so CI runs on the branch, and pushes the post-release sync branch |
-| `CATALOG_PUSH_TOKEN` | optional fallback for `RELEASE_SYNC_TOKEN` |
 | `GITHUB_TOKEN` | workflow default; alone it cannot start CI on bot-opened PRs |
+
+`release.yml` publishes using npm trusted publishing (OIDC) with `id-token: write`. Do not set `registry-url` on `setup-node` or store an npm publishing token. Configure the trusted publisher for `BrainerVirus/opencode-commandcode` and `release.yml` with `scripts/setup-npm-trusted-publishing.sh`; it uses npm's `--allow-publish` and verifies the `createPackage` permission.
 
 One PR path only.
 
@@ -292,7 +289,7 @@ Same sequence as the identity spec. Phase 1 (A) must refresh `models.json` befor
 ### Phase D — npm publish wiring
 
 1. Rename package to `@brainervirus/commandcode-go-opencode-provider` (shipped at 0.5.0; renamed to `@brainervirus/opencode-commandcode` at 0.6.0).
-2. Store `NPM_TOKEN` (npm user `brainervirus`) as a GitHub Actions secret; `publishConfig.access: public`.
+2. Set `publishConfig.access: public`. Publishing now uses npm trusted publishing as described above.
 3. Enable publish + GitHub Release in the workflow.
 4. Document the bare unpinned package name and explicit-version pinning.
 
@@ -303,7 +300,7 @@ When writing implementation plans, split so each plan ships something usable:
 1. **Unblock** — identity Phase 1 / CI Phase A (OpenCode works on current Command Code without the CLI).
 2. **Watch + notify** — CI Phases B–C (cron, issues; works without npm).
 3. **Identity** — reasoning flags shipped; favorites/alias migration and `(new)` badges did not (see identity spec non-goals). Independent of CI after the bundle exists.
-4. **Publish** — CI Phase D (`@brainervirus/commandcode-go-opencode-provider` + `NPMJS` secret on the GitHub repo). Local `npm whoami` does not publish from Actions. The package was renamed to `@brainervirus/opencode-commandcode` at 0.6.0.
+4. **Publish** — CI Phase D introduced package publishing from Actions. The package was renamed to `@brainervirus/opencode-commandcode` at 0.6.0; the workflow now authenticates with OIDC.
 
 Do not block Plan 1 on npm publishing.
 
