@@ -54,12 +54,17 @@ function commentOnce(gh: GhRunner, issue: string, body: string, marker?: string)
   }
 }
 
-function verifyLabels(gh: GhRunner, issue: string): void {
-  const result = gh(["issue", "view", issue, "--json", "labels"]);
-  const { labels } = JSON.parse(result) as { labels: Array<{ name: string }> };
+function verifyIssueMetadata(gh: GhRunner, issue: string): void {
+  const result = gh(["issue", "view", issue, "--json", "labels,assignees"]);
+  const { labels, assignees } = JSON.parse(result) as {
+    labels: Array<{ name: string }>;
+    assignees: Array<{ login: string }>;
+  };
   const missing = LABELS.filter((name) => !labels.some((label) => label.name === name));
   if (missing.length)
     throw new Error(`Catalog-break issue ${issue} is missing labels: ${missing.join(", ")}`);
+  if (!assignees.some(({ login }) => login === ASSIGNEE))
+    throw new Error(`Catalog-break issue ${issue} is missing assignee: ${ASSIGNEE}`);
 }
 
 export function reportCatalogBreak(gh: GhRunner, input: Failure): void {
@@ -103,7 +108,7 @@ export function reportCatalogBreak(gh: GhRunner, input: Failure): void {
       body,
     ).trim();
     if (!issue) throw new Error("gh issue create did not return the catalog-break issue URL");
-    verifyLabels(gh, issue);
+    verifyIssueMetadata(gh, issue);
     return;
   }
 
@@ -136,7 +141,7 @@ export function reportCatalogBreak(gh: GhRunner, input: Failure): void {
     ],
     body,
   );
-  verifyLabels(gh, issue);
+  verifyIssueMetadata(gh, issue);
 
   for (const { issue: duplicate } of open) {
     if (duplicate.number === current.issue.number) continue;

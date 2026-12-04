@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 import { existsSync, readFileSync } from "fs";
 import { join } from "path";
-import { execFileSync, spawnSync } from "node:child_process";
+import { execFileSync, spawnSync, type SpawnSyncReturns } from "node:child_process";
 import {
   githubCli,
   reportCatalogBreak,
@@ -90,6 +90,15 @@ function openCatalogPr(gh: GhRunner, commandCodeVersion: string): void {
   gh(CATALOG_AUTO_MERGE_ARGS);
 }
 
+export function catalogExtractionError({
+  stderr,
+  error,
+  signal,
+  status,
+}: Pick<SpawnSyncReturns<string>, "stderr" | "error" | "signal" | "status">): string {
+  return stderr || (error?.message ?? `Catalog extraction exited with ${signal ?? status}`);
+}
+
 async function main(): Promise<void> {
   const force = process.env.FORCE === "true" || process.argv.includes("--force");
   const pkgPath = join(ROOT, "package.json");
@@ -129,11 +138,8 @@ async function main(): Promise<void> {
   );
   if (extraction.stderr) process.stderr.write(extraction.stderr);
   if (extraction.status !== 0) {
-    const error = extraction.stderr?.trim()
-      ? extraction.stderr.replace(/\r?\n$/, "")
-      : (extraction.error?.message ??
-        `Catalog extraction exited with ${extraction.signal ?? extraction.status}`);
-    if (!extraction.stderr?.trim()) console.error(error);
+    const error = catalogExtractionError(extraction);
+    if (!extraction.stderr) console.error(error);
     if (ci) {
       try {
         reportCatalogBreak(gh, {

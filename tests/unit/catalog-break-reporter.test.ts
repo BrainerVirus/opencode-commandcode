@@ -89,7 +89,12 @@ function fakeGithub() {
     if (!issue) throw new Error(`Unknown issue: ${target}`);
     switch (action) {
       case "view":
-        if (args[4] === "labels") return JSON.stringify({ labels: issue.labels });
+        if (args[4] === "labels,assignees") {
+          return JSON.stringify({
+            labels: issue.labels,
+            assignees: issue.assignees.map((login) => ({ login })),
+          });
+        }
         if (args[4] === "comments") return JSON.stringify({ comments: issue.comments });
         break;
       case "edit":
@@ -187,7 +192,7 @@ describe("catalog incident reporting", () => {
     expect(issues[0]?.comments).toHaveLength(1);
   });
 
-  test("Given an unlabeled legacy issue, when extraction fails, then it is adopted and its labels are verified", () => {
+  test("Given an unlabeled legacy issue, when extraction fails, then it is adopted and its labels and assignee are verified", () => {
     const { gh, calls, issues, seed } = fakeGithub();
     const issue = seed();
     reportCatalogBreak(gh, failure);
@@ -288,6 +293,22 @@ describe("catalog incident reporting", () => {
     expect(() => reportCatalogBreak(omitLabel, failure)).toThrow("missing labels: catalog-break");
     expect(issues).toHaveLength(1);
   });
+
+  test.each(["create", "edit"])(
+    "Given GitHub omits BrainerVirus after %s, when the issue is verified, then reporting fails visibly",
+    (action) => {
+      const { gh, calls, issues, seed } = fakeGithub();
+      if (action === "edit") seed();
+      const omitAssignee: GhRunner = (args, stdin) => {
+        if (args[1] === "view") issues[0]!.assignees = ["other-user"];
+        return gh(args, stdin);
+      };
+      expect(() => reportCatalogBreak(omitAssignee, failure)).toThrow(
+        "missing assignee: BrainerVirus",
+      );
+      expect(calls.slice(-2).map(({ args }) => args[1])).toEqual([action, "view"]);
+    },
+  );
 
   test("Given backticks, dollar bindings and quotes, when GitHub receives the report, then stdin preserves every byte", () => {
     const { gh, calls, issues } = fakeGithub();

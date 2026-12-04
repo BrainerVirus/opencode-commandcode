@@ -1,4 +1,5 @@
 import { expect, test, describe } from "bun:test";
+import { catalogExtractionError } from "@/scripts/catalog-sync-ci.ts";
 import {
   catalogBreakFingerprint,
   catalogBreakResolvedComment,
@@ -6,6 +7,23 @@ import {
   parseCatalogBreakState,
   renderCatalogBreakBody,
 } from "@/src/catalog-break.ts";
+
+describe("catalogExtractionError", () => {
+  const error = new Error("Could not launch extraction");
+
+  test.each(["Could not evaluate model catalog: Q_ is not defined\n", " \n"])(
+    "Given nonempty stderr %j, when capturing the diagnostic, then its bytes are unchanged",
+    (stderr) => {
+      expect(catalogExtractionError({ stderr, error, signal: null, status: 1 })).toBe(stderr);
+    },
+  );
+
+  test("Given empty stderr, when capturing the diagnostic, then it uses the spawn error message", () => {
+    expect(catalogExtractionError({ stderr: "", error, signal: null, status: null })).toBe(
+      "Could not launch extraction",
+    );
+  });
+});
 
 describe("catalogBreakTitle", () => {
   test("includes the failed command-code version", () => {
