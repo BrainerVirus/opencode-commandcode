@@ -84,13 +84,13 @@ describe("applyModelsDevModalities", () => {
     readFileSync(join(import.meta.dir, "../fixtures/models-dev/api.subset.json"), "utf-8"),
   );
 
-  test("keeps CLI modalities on unmatched SKUs and only enriches extras from models.dev", () => {
+  test("keeps CLI vision and drops inputs the Provider API rejects", () => {
     const models = [
       model({
         id: "google/gemini-3.5-flash",
         name: "Gemini 3.5 Flash",
         attachment: true,
-        modalities: { input: ["text", "image"], output: ["text"] },
+        modalities: { input: ["text", "image", "video"], output: ["text"] },
       }),
       model({
         id: "unknown/cli-vision-only",
@@ -107,9 +107,9 @@ describe("applyModelsDevModalities", () => {
       model({ id: "no-cli-no-dev", name: "Gap" }),
     ];
     const n = applyModelsDevModalities(models, rows);
-    expect(n).toBe(1);
+    expect(n).toBe(0);
     expect(models[0].modalities).toEqual({
-      input: ["text", "image", "video", "audio", "pdf"],
+      input: ["text", "image"],
       output: ["text"],
     });
     expect(models[1].attachment).toBe(true);
@@ -118,6 +118,38 @@ describe("applyModelsDevModalities", () => {
     expect(models[2].modalities).toEqual({ ...TEXT_ONLY_MODALITIES });
     expect(models[3].attachment).toBe(false);
     expect(models[3].modalities).toEqual({ ...TEXT_ONLY_MODALITIES });
+  });
+
+  test.each([
+    { input: ["text", "image", "pdf", "video", "audio", "file"], expected: ["text", "image"] },
+    { input: ["text", "pdf", "video", "audio", "file"], expected: ["text"] },
+  ])("allows image only when models.dev input $input lists it", ({ input, expected }) => {
+    const entry = model({ id: "vendor/model", name: "Model" });
+    applyModelsDevModalities(
+      [entry],
+      [
+        {
+          id: entry.id,
+          name: entry.name,
+          attachment: true,
+          modalities: { input, output: ["text"] },
+        },
+      ],
+    );
+    expect(entry.modalities).toEqual({ input: expected, output: ["text"] });
+    expect(entry.attachment).toBe(expected.includes("image"));
+  });
+
+  test("fills a missing vision capability from a matching models.dev row", () => {
+    const entry = model({
+      id: "google/gemini-3.5-flash",
+      name: "Gemini 3.5 Flash",
+      attachment: false,
+      modalities: { input: ["text"], output: ["text"] },
+    });
+    expect(applyModelsDevModalities([entry], rows)).toBe(1);
+    expect(entry.modalities).toEqual({ input: ["text", "image"], output: ["text"] });
+    expect(entry.attachment).toBe(true);
   });
 });
 

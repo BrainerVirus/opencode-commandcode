@@ -194,39 +194,22 @@ export function applyFreeCosts(
   return filled;
 }
 
-function textOnly(): { input: string[]; output: string[] } {
-  return { input: [...TEXT_ONLY_MODALITIES.input], output: [...TEXT_ONLY_MODALITIES.output] };
-}
-
 export function applyModelsDevModalities(models: ModelEntry[], rows: ModelsDevRow[]): number {
   const index = indexRows(rows);
   let filled = 0;
   for (const model of models) {
-    const row = findRow(model, index);
+    const reference = findRow(model, index)?.modalities;
     const current = model.modalities;
-    if (current && model.attachment !== undefined) {
-      const extra = row?.modalities?.input?.filter((x) => !current.input.includes(x)) ?? [];
-      if (extra.length > 0) {
-        model.modalities = {
-          input: [...current.input, ...extra],
-          output: [...current.output],
-        };
-        if (model.modalities.input.includes("image")) model.attachment = true;
-        filled++;
-      }
-      continue;
-    }
-    if (row && (row.modalities || row.attachment !== undefined)) {
-      const modalities = row.modalities
-        ? { input: [...row.modalities.input], output: [...row.modalities.output] }
-        : textOnly();
-      model.modalities = modalities;
-      model.attachment = row.attachment ?? modalities.input.includes("image");
-      filled++;
-    } else {
-      model.attachment = false;
-      model.modalities = textOnly();
-    }
+    const cliVision = current?.input.includes("image") ?? false;
+    const referenceVision = reference?.input.includes("image") ?? false;
+    const vision = cliVision || referenceVision;
+    // The Provider API only accepts text and image inputs.
+    model.modalities = {
+      input: vision ? ["text", "image"] : [...TEXT_ONLY_MODALITIES.input],
+      output: [...(current?.output ?? reference?.output ?? TEXT_ONLY_MODALITIES.output)],
+    };
+    model.attachment = vision;
+    if (reference && (!current || (!cliVision && referenceVision))) filled++;
   }
   return filled;
 }
