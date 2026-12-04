@@ -846,8 +846,10 @@ export function modelApi(entry: Pick<ModelEntry, "id" | "supported_endpoints">):
   if (claude && messages) return "messages";
   if (supports("chat/completions")) return "chat";
   const responses = supports("responses");
-  if (messages && !responses) return "messages";
-  if (responses && !messages) return "responses";
+  // No Chat route: prefer Messages when offered, including the
+  // Messages+Responses pairing; Responses stands alone.
+  if (messages) return "messages";
+  if (responses) return "responses";
   return claude ? "messages" : "chat";
 }
 

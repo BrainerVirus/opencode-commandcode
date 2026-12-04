@@ -364,7 +364,7 @@ describe("generateOpencodeModels", () => {
     ["anthropic/claude-sonnet-4-6", chatResponsesMessages, "messages"],
     ["vendor/messages-only", ["/v1/messages"], "messages"],
     ["vendor/responses-only", ["/v1/responses"], "responses"],
-    ["vendor/messages-and-responses", ["/v1/messages", "/v1/responses"], "chat"],
+    ["vendor/messages-and-responses", ["/v1/messages", "/v1/responses"], "messages"],
     ["deepseek/model", ["/v1/chat/completions", "/v1/responses"], "chat"],
     ["claude-sonnet-4-6", ["/v1/chat/completions"], "chat"],
     ["claude-sonnet-4-6", undefined, "messages"],
