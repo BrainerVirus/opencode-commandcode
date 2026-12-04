@@ -26,11 +26,11 @@ Provider-side resolution (2026-09-20): the availability filter shipped in `fix(c
 
 ### Callable model authority
 
-The public `GET https://api.commandcode.ai/provider/v1/models` response is the availability authority at synchronization time. The extractor output, combining metadata read from the Command Code CLI bundle with repository-maintained hardcoded entries for known bundle gaps, remains the metadata authority for fields that the endpoint does not provide.
+The public `GET https://api.commandcode.ai/provider/v1/models` response is the availability authority at synchronization time. The extractor output, which is metadata read from the Command Code CLI bundle only, remains the metadata authority for fields that the endpoint does not provide.
 
 The publishable catalog is the exact-ID intersection of:
 
-- candidate entries produced from the selected Command Code CLI bundle and maintained hardcoded entries; and
+- candidate entries produced from the selected Command Code CLI bundle; and
 - IDs in the availability response's `data` array.
 
 Matching is case-sensitive and exact. Display names and suffixes must not be used to infer availability.
@@ -46,6 +46,16 @@ An extracted model absent from the availability response is unavailable. It must
 Unavailable entries are not emitted with OpenCode `status: "deprecated"`. OpenCode hides deprecated models from its selector, but retaining the model definition still permits persisted or direct IDs to resolve and attempt a request against an unavailable endpoint.
 
 Removing a model from the provider map must not edit OpenCode's favorites, recents, variants, or other local state. Existing unresolved state remains OpenCode-owned and can resolve again if the exact ID returns in a later catalog.
+
+### Supported bundle binding shapes
+
+The extractor evaluates the catalog object with bindings read from the 12,000 characters before the catalog anchor. It supports:
+
+- string constants and aliases (`KR="chatComplete"`, `$R="vercel-ai-gateway"`, `tI=Qx`);
+- the provider enum found by `extractBestProviderEnum` (`(Wt={...})`, `Bi={...}`); and
+- inline enums assigned inside an outer member read, introduced in `command-code@1.94.0`: `X_=(Q_={ANTHROPIC:"anthropic",OPENAI:"openai",VERCEL_AI_GATEWAY:"vercel-ai-gateway",OPENROUTER:"openrouter"}).VERCEL_AI_GATEWAY`. The inner name (`Q_`) binds to the evaluated object and the outer name (`X_`) binds to the member's string value, so entries such as `provider:Q_.ANTHROPIC` and `provider:X_` evaluate.
+
+The inline form is needed because the bundle can contain an earlier, unrelated provider enum that `extractBestProviderEnum` selects first (`Bi` in 1.94.0). A new unbound shape surfaces as `Could not evaluate model catalog: <name> is not defined` and needs a regression fixture that mirrors it.
 
 ### Safe synchronization
 

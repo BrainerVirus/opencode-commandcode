@@ -1394,19 +1394,26 @@
     ]
   },
   {
-    "id": "recursive/flint-v1.0:free",
-    "name": "Flint",
+    "id": "amazon/ergo-1.0",
+    "name": "Ergo 1.0",
     "tier": "open-source",
     "reasoning": true,
+    "reasoningEfforts": [
+      "low",
+      "medium",
+      "high",
+      "xhigh",
+      "max"
+    ],
     "tool_call": true,
     "cost": {
-      "input": 0,
-      "output": 0,
-      "cache_read": 0
+      "input": 1,
+      "output": 3,
+      "cache_read": 0.03
     },
     "limit": {
-      "context": 262144,
-      "output": 65536
+      "context": 1048576,
+      "output": 131072
     },
     "attachment": false,
     "modalities": {
@@ -1417,11 +1424,12 @@
         "text"
       ]
     },
-    "family": "flint-free",
-    "release_date": "2026-10-21",
+    "family": "ergo",
+    "release_date": "2026-12-01",
     "supported_endpoints": [
       "/chat/completions",
-      "/responses"
+      "/responses",
+      "/messages"
     ]
   },
   {
@@ -2076,7 +2084,45 @@
       ]
     },
     "family": "glm-flash",
-    "release_date": "2026-08-26",
+    "release_date": "2026-09-18",
+    "supported_endpoints": [
+      "/chat/completions",
+      "/responses"
+    ]
+  },
+  {
+    "id": "zai-org/GLM-5.4",
+    "name": "GLM-5.4",
+    "tier": "open-source",
+    "reasoning": true,
+    "reasoningEfforts": [
+      "low",
+      "high",
+      "max"
+    ],
+    "tool_call": true,
+    "cost": {
+      "input": 1.4,
+      "output": 4.4,
+      "cache_read": 0.26
+    },
+    "limit": {
+      "context": 1000000,
+      "output": 128000
+    },
+    "attachment": true,
+    "modalities": {
+      "input": [
+        "text",
+        "image",
+        "video"
+      ],
+      "output": [
+        "text"
+      ]
+    },
+    "family": "glm",
+    "release_date": "2026-11-23",
     "supported_endpoints": [
       "/chat/completions",
       "/responses"

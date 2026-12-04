@@ -74,18 +74,6 @@ export const FALLBACK_LIMITS: Record<string, { context: number; output: number }
   "google/gemini-3.1-flash-lite": { context: 1000000, output: 65536 },
 };
 
-export const HARDCODED_EXTRAS: SnEntry[] = [
-  {
-    id: "Qwen/Qwen3.7-Max",
-    provider: "vercel-ai-gateway",
-    spec: "chatComplete",
-    label: "Qwen 3.7 Max",
-    name: "Qwen 3.7 Max",
-    description: "latest Qwen Max model",
-    reasoning: true,
-  },
-];
-
 export const TIER_MAP: Record<string, "premium" | "open-source"> = {
   anthropic: "premium",
   openai: "premium",
@@ -281,6 +269,56 @@ export function extractStringBindings(
   return bindings;
 }
 
+/** Index of the `}` that closes the `{` at `start`, or -1 when unbalanced. */
+function closingBraceIndex(source: string, start: number): number {
+  let depth = 0;
+  for (let i = start; i < source.length; i++) {
+    if (source[i] === "{") depth++;
+    else if (source[i] === "}") {
+      depth--;
+      if (depth === 0) return i;
+    }
+  }
+  return -1;
+}
+
+/**
+ * Collect inline enums assigned inside an outer member read, e.g. command-code
+ * 1.94's `X_=(Q_={ANTHROPIC:"anthropic",...}).VERCEL_AI_GATEWAY`. The catalog
+ * reads both names (`provider:Q_.ANTHROPIC`, `provider:X_`), so `Q_` binds to
+ * the object and `X_` to the member value.
+ */
+export function extractEnumBindings(
+  source: string,
+  endIdx: number,
+  window = 12000,
+): Record<string, unknown> {
+  const before = source.slice(Math.max(0, endIdx - window), endIdx);
+  const out: Record<string, unknown> = {};
+  const re = /(?<![A-Za-z0-9_$])([A-Za-z_$][\w$]*)=\(([A-Za-z_$][\w$]*)=\{/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(before))) {
+    const outer = m[1];
+    const inner = m[2];
+    if (outer === undefined || inner === undefined) continue;
+    const braceStart = m.index + m[0].length - 1;
+    const braceEnd = closingBraceIndex(before, braceStart);
+    if (braceEnd < 0 || before[braceEnd + 1] !== ")") continue;
+    let value: unknown;
+    try {
+      value = evaluateWithContext(normalizeForEval(before.slice(braceStart, braceEnd + 1)), {});
+    } catch {
+      continue; // not a plain literal object
+    }
+    if (!value || typeof value !== "object" || Array.isArray(value)) continue;
+    out[inner] = value;
+    const member = before.slice(braceEnd + 2).match(/^\.([A-Za-z_$][\w$]*)/)?.[1];
+    const memberValue = member ? (value as Record<string, unknown>)[member] : undefined;
+    if (typeof memberValue === "string") out[outer] = memberValue;
+  }
+  return out;
+}
+
 export function extractSpecConstants(source: string): {
   chatComplete: string;
   responses: string;
@@ -309,6 +347,7 @@ export function extractSpecConstants(source: string): {
 
 function buildEvalContext(source: string, catalogIdx: number): Record<string, unknown> {
   const ctx: Record<string, unknown> = {
+    ...extractEnumBindings(source, catalogIdx),
     ...extractStringBindings(source, catalogIdx),
   };
 
@@ -561,17 +600,6 @@ export function loadCatalogFromBundle(
       vendorContextLengths?.get(model.id.toLowerCase()),
     );
     if (entry) entries.push(entry);
-  }
-
-  for (const extra of HARDCODED_EXTRAS) {
-    if (!entries.some((e) => e.id === extra.id)) {
-      const entry = buildModelEntry(
-        extra,
-        costMap,
-        vendorContextLengths?.get(extra.id.toLowerCase()),
-      );
-      if (entry) entries.push(entry);
-    }
   }
 
   return sortModelEntries(entries);
