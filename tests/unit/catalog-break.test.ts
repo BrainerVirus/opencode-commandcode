@@ -1,7 +1,9 @@
 import { expect, test, describe } from "bun:test";
 import {
+  catalogBreakFingerprint,
   catalogBreakResolvedComment,
   catalogBreakTitle,
+  parseCatalogBreakState,
   renderCatalogBreakBody,
 } from "@/src/catalog-break.ts";
 
@@ -34,18 +36,51 @@ describe("renderCatalogBreakBody", () => {
     expect(body).toContain("src/catalog.ts");
   });
 
-  test("normalizes whitespace inside the embedded error and bundled version", () => {
+  test("diagnoses the failed bundle and reports the age of the last-good catalog", () => {
+    const error = "SyntaxError: unexpected token `x`\n\n\n    at foo";
     const body = renderCatalogBreakBody({
       commandCodeVersion: "1.40.1",
-      error: "SyntaxError: unexpected token\n    at foo",
+      error,
       workflowUrl: "https://example.com/run",
-      bundledCommandCodeVersion: "0.7.4",
+      bundledCommandCodeVersion: "1.39.8",
+      bundledGeneratedAt: "2026-12-03T00:45:00Z",
+      now: new Date("2026-12-04T06:00:00Z"),
     });
-    // error code block preserved verbatim
-    expect(body).toContain("SyntaxError: unexpected token");
-    // no double blank lines or stray leading spaces collapse the markdown
-    expect(body).not.toMatch(/\n{3,}/);
-    expect(body).toContain("command-code@1.40.1");
+    expect(body).toContain(error);
+    expect(body).toContain("https://registry.npmjs.org/command-code/-/command-code-1.40.1.tgz");
+    expect(body).toContain("Classification: `extractor-regression`");
+    expect(body).toContain("Consecutive failures: **1**");
+    expect(body).toContain("Bundled catalog: `command-code@1.39.8`");
+    expect(body).toContain("Bundled catalog age: 29 hours (generated at 2026-12-03T00:45:00Z)");
+    expect(body).toContain(
+      "Likely cause: The minified bundle shape or callable inventory changed.",
+    );
+  });
+
+  test("keeps multiline diagnostics inside a code fence and reads only the final state marker", () => {
+    const body = renderCatalogBreakBody({
+      commandCodeVersion: "1.40.1",
+      error: "npm returned 503\n```\n<!-- cc-alert-state:{} -->",
+      workflowUrl: "https://example.com/run",
+      bundledCommandCodeVersion: null,
+      bundledGeneratedAt: "not a timestamp",
+    });
+    expect(body).toContain("Classification: `transient`");
+    expect(body).toContain("Bundled catalog age: unknown");
+    expect(body).toContain("````\nnpm returned 503\n```\n<!-- cc-alert-state:{} -->\n````");
+    expect(parseCatalogBreakState(body)).toMatchObject({ version: "1.40.1", consecutive: 1 });
+    expect(parseCatalogBreakState(`${body}\n\nThis is no longer the final marker.`)).toBeNull();
+  });
+});
+
+describe("catalogBreakFingerprint", () => {
+  test("ignores timestamps and paths, but distinguishes versions and missing bindings", () => {
+    const first = "2026-12-03T22:08:57.251Z Error: Q_ is not defined in /tmp/alpha/cli.mjs";
+    const retry = "2026-12-04T04:08:57.251Z Error: Q_ is not defined in /tmp/beta/cli.mjs";
+    const fingerprint = catalogBreakFingerprint("v1.40.1", first);
+    expect(catalogBreakFingerprint("1.40.1", retry)).toBe(fingerprint);
+    expect(catalogBreakFingerprint("1.40.2", retry)).not.toBe(fingerprint);
+    expect(catalogBreakFingerprint("1.40.1", retry.replace("Q_", "$R"))).not.toBe(fingerprint);
   });
 });
 

@@ -15,14 +15,29 @@ permissions:
   issues: write
   pull-requests: write
 
+concurrency:
+  group: catalog-sync
+  cancel-in-progress: false
+
 jobs:
   sync:
     name: catalog-pr
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
+      - name: Require the release sync PAT
+        env:
+          RELEASE_SYNC_TOKEN: ${{ secrets.RELEASE_SYNC_TOKEN }}
+        run: |
+          if [ -z "$RELEASE_SYNC_TOKEN" ]; then
+            echo "::error::RELEASE_SYNC_TOKEN is required for catalog sync"
+            exit 1
+          fi
+
       - uses: actions/checkout@v7
         with:
-          token: ${{ secrets.RELEASE_SYNC_TOKEN || secrets.CATALOG_PUSH_TOKEN || secrets.GITHUB_TOKEN }}
+          token: ${{ secrets.RELEASE_SYNC_TOKEN }}
+          fetch-depth: 0
 
       - uses: oven-sh/setup-bun@v2
         with:
@@ -33,17 +48,16 @@ jobs:
 
       - name: Ensure automation labels
         env:
-          GH_TOKEN: ${{ secrets.RELEASE_SYNC_TOKEN || secrets.CATALOG_PUSH_TOKEN || secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.RELEASE_SYNC_TOKEN }}
         run: |
           gh label create catalog-break --force --color B60205 \
-            --description "Catalog model extraction failed in CI" || true
+            --description "Catalog model extraction failed in CI"
           gh label create automation --force --color 0E8A16 \
-            --description "Automated bot activity" || true
+            --description "Automated bot activity"
 
       - name: Open catalog PR
         env:
           CI: "true"
           FORCE: ${{ inputs.force }}
-          GH_TOKEN: ${{ secrets.RELEASE_SYNC_TOKEN || secrets.CATALOG_PUSH_TOKEN || secrets.GITHUB_TOKEN }}
-          GITHUB_TOKEN: ${{ secrets.RELEASE_SYNC_TOKEN || secrets.CATALOG_PUSH_TOKEN || secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.RELEASE_SYNC_TOKEN }}
         run: bun run scripts/catalog-sync-ci.ts

@@ -27,7 +27,7 @@ export function errorSignature(message: string): string {
     "";
   return line
     .replace(/\b\d{4}-\d{2}-\d{2}T[\d:.]+Z?\b/g, "<ts>")
-    .replace(/(?:[A-Za-z]:\\|\/)[^\s:]+/g, "<path>")
+    .replace(/(?:^|(?<=[\s("']))(?:[A-Za-z]:\\|\/(?!\/))[^\s:)]+/g, "<path>")
     .replace(/\s+/g, " ")
     .slice(0, 240);
 }
@@ -56,7 +56,11 @@ export function renderCatalogBreakState(state: CatalogBreakState): string {
 }
 
 export function parseCatalogBreakState(body: string): CatalogBreakState | null {
-  const match = body.match(/<!-- cc-alert-state:(\{[^]*?\}) -->/);
+  const match = body
+    .trimEnd()
+    .split("\n")
+    .at(-1)
+    ?.match(/^<!-- cc-alert-state:(\{.*\}) -->$/);
   if (!match?.[1]) return null;
   try {
     const parsed = JSON.parse(match[1]) as Partial<CatalogBreakState>;
@@ -65,7 +69,9 @@ export function parseCatalogBreakState(body: string): CatalogBreakState | null {
       typeof parsed.version !== "string" ||
       typeof parsed.firstSeen !== "string" ||
       typeof parsed.lastSeen !== "string" ||
-      typeof parsed.consecutive !== "number"
+      typeof parsed.consecutive !== "number" ||
+      !Number.isSafeInteger(parsed.consecutive) ||
+      parsed.consecutive < 1
     ) {
       return null;
     }
@@ -73,6 +79,14 @@ export function parseCatalogBreakState(body: string): CatalogBreakState | null {
   } catch {
     return null;
   }
+}
+
+function errorBlock(error: string, limit: number): string[] {
+  const text = error.slice(0, limit);
+  const fence = "`".repeat(
+    Math.max(3, ...Array.from(text.matchAll(/`+/g), ([run]) => run.length + 1)),
+  );
+  return [fence, text, fence];
 }
 
 export function renderCatalogBreakBody(input: {
@@ -87,29 +101,25 @@ export function renderCatalogBreakBody(input: {
 }): string {
   const bundled = input.bundledCommandCodeVersion ?? "(none)";
   const version = input.commandCodeVersion.trim().replace(/^v/, "");
+  const now = input.now ?? new Date();
   const fingerprint = input.fingerprint ?? catalogBreakFingerprint(version, input.error);
   const state: CatalogBreakState =
     input.state ??
     ({
       fingerprint,
       version,
-      firstSeen: (input.now ?? new Date()).toISOString(),
-      lastSeen: (input.now ?? new Date()).toISOString(),
+      firstSeen: now.toISOString(),
+      lastSeen: now.toISOString(),
       consecutive: 1,
     } satisfies CatalogBreakState);
   const kind = classifyCatalogError(input.error);
   const likelyCause =
     kind === "extractor-regression"
-      ? "The minified bundle shape changed: a binding the catalog references is no longer defined. Add a fixture for the new shape and extend the extractor."
-      : "Transient registry/network failure while fetching the bundle. Re-run the sync; only escalate after repeated failures.";
-  const age = input.bundledGeneratedAt
-    ? (() => {
-        const hours = Math.max(
-          0,
-          Math.floor((Date.now() - Date.parse(input.bundledGeneratedAt!)) / 3_600_000),
-        );
-        return `${hours} hours (generated at ${input.bundledGeneratedAt})`;
-      })()
+      ? "The minified bundle shape or callable inventory changed. Check bindings, anchors, and the model count; add a fixture if the extractor needs to change."
+      : "Likely a registry, provider API, or network failure. Re-run the sync and check the workflow logs if it repeats.";
+  const generatedAt = Date.parse(input.bundledGeneratedAt ?? "");
+  const age = Number.isFinite(generatedAt)
+    ? `${Math.max(0, Math.floor((now.getTime() - generatedAt) / 3_600_000))} hours (generated at ${input.bundledGeneratedAt})`
     : "unknown";
   const lines = [
     `Model catalog extraction failed for \`command-code@${version}\`.`,
@@ -123,14 +133,12 @@ export function renderCatalogBreakBody(input: {
     `- Last seen: ${state.lastSeen}`,
     `- Tarball: https://registry.npmjs.org/command-code/-/command-code-${version}.tgz`,
     `- Bundled catalog: \`command-code@${bundled}\``,
-    `- Catalog age at last successful write: ${age}`,
+    `- Bundled catalog age: ${age}`,
     `- Likely cause: ${likelyCause}`,
     "",
     "## Error",
     "",
-    "```",
-    input.error.trim().slice(0, 4000),
-    "```",
+    ...errorBlock(input.error, 4000),
     "",
     "## Workflow",
     "",
@@ -148,37 +156,25 @@ export function renderCatalogBreakBody(input: {
     "",
     renderCatalogBreakState(state),
   ];
-  return lines.join("\n").replace(/\n{3,}/g, "\n\n");
+  return lines.join("\n");
 }
 
 export function catalogBreakRecurrenceComment(input: {
   fingerprint: string;
-  previousFingerprint: string | null;
+  previousFingerprint: string;
   version: string;
   error: string;
 }): string {
-  const previous = input.previousFingerprint
-    ? `Previous fingerprint: \`${input.previousFingerprint}\`.`
-    : "No previous fingerprint was recorded.";
   return [
     `A different catalog failure signature was observed for \`command-code@${input.version}\`.`,
     "",
-    `New fingerprint: \`${input.fingerprint}\`. ${previous}`,
+    `New fingerprint: \`${input.fingerprint}\`. Previous fingerprint: \`${input.previousFingerprint}\`.`,
     "",
-    "```",
-    input.error.trim().slice(0, 2000),
-    "```",
-    "",
-    renderCatalogBreakState({
-      fingerprint: input.fingerprint,
-      version: input.version.trim().replace(/^v/, ""),
-      firstSeen: new Date().toISOString(),
-      lastSeen: new Date().toISOString(),
-      consecutive: 1,
-    }),
+    ...errorBlock(input.error, 2000),
   ].join("\n");
 }
 
-export function catalogBreakResolvedComment(input: { commit: string; tag: string }): string {
-  return `Catalog sync recovered. Fix commit: \`${input.commit}\`. Release: \`${input.tag}\`.`;
+export function catalogBreakResolvedComment(input: { commit: string; tag: string | null }): string {
+  const tag = input.tag ? `\`${input.tag}\`` : "none on this checkout";
+  return `Catalog sync recovered at commit \`${input.commit}\`. Latest release tag on this checkout: ${tag}.`;
 }

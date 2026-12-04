@@ -32,7 +32,7 @@ command-code npm publish
         ├─ fill costs (CLI → official docs → free SKUs → models.dev → placeholder)
         ├─ write models.json + _version.txt + manifest.json
         │
-        ├─ SUCCESS ──► open fix(catalog) PR ──► auto-merge after checks ──► semantic-release npm publish + GitHub Release
+        ├─ SUCCESS ──► close catalog-break issues; open fix(catalog) PR if changed ──► auto-merge after checks ──► semantic-release npm publish + GitHub Release
         │
         └─ MODEL FAIL ──► open/update issue (catalog-break) ──► fail workflow
              COST GAPS only ──► degraded manifest ──► still release (patch)
@@ -135,8 +135,9 @@ Steps:
 5. Sanity floor: `modelCount >= max(20, floor(lastSuccessfulModelCount * 0.5))`. `lastSuccessfulModelCount` is `modelCount` from the last committed manifest with `status` `healthy` or `degraded`. Fail as `broken` if below. If no prior manifest, use `20`.
 6. Write `models.json`, `_version.txt`, `manifest.json` (semantic-release owns `package.json` versions).
 7. CI on the opened PR runs unit tests (including the 1.38 costless fixture).
-8. If status is `broken`: call issue opener, fail job.
-9. If generated catalog files changed: commit to `chore/catalog-sync` as `fix(catalog): sync command-code@X`, open/update the PR to `main`, and queue `gh pr merge --auto --squash --delete-branch`.
+8. If the extractor fails: report the incident with the extractor's stderr, then fail the job.
+9. If extraction succeeds: resolve open catalog-break issues, even if the catalog did not change. A run that skips extraction does not resolve anything.
+10. If generated catalog files changed: commit to `chore/catalog-sync` as `fix(catalog): sync command-code@X`, open/update the PR to `main`, and queue `gh pr merge --auto --squash --delete-branch`.
 
 Commit strategy (locked):
 - **Bot PR, not direct pushes:** catalog-only generated files (`models.json`, `manifest.json`, `_version.txt`) go to `chore/catalog-sync` with a `fix(catalog)` commit subject, and auto-merge after the required checks.
@@ -145,28 +146,23 @@ Commit strategy (locked):
 
 ponytail: auto-merge is for deterministic generated data only.
 
-Workflow permissions: `contents: write`, `issues: write`, `pull-requests: write`. PRs are opened with `RELEASE_SYNC_TOKEN` (PAT) so GitHub starts CI on the branch; `GITHUB_TOKEN`-opened PRs do not trigger workflows. `CATALOG_PUSH_TOKEN` remains a fallback secret name.
+Workflow permissions: `contents: write`, `issues: write`, `pull-requests: write`. Scheduled and manual runs share a concurrency group and do not cancel an active run; the job has a 15-minute timeout. `RELEASE_SYNC_TOKEN` (PAT) is required for checkout and GitHub CLI commands. The job fails before checkout if it is missing, and fails if ensuring the automation labels fails. There is no token fallback: `GITHUB_TOKEN`-opened PRs do not trigger workflows.
 
-### 2. `catalog-break-issue.yml` (called from sync on failure)
+### 2. Catalog-break incident reporter (called from `catalog-sync.yml`)
 
-When model extraction fails:
-1. Search open issues with label `catalog-break`.
-2. If none: create issue from template (see below).
-3. If one exists: add comment with new `command-code` version + error snippet + link to failed workflow run.
-4. Do **not** publish npm release.
+The reporter scans the repository's open issue titles for the exact format below, independent of labels. It uses the paginated issue listing rather than the GitHub search index, so a new or renamed issue need not wait to be indexed. It passes GitHub CLI arguments without a shell and sends Markdown over stdin with `--body-file -`.
 
 Issue title format:
 `[catalog-break] command-code@X.Y.Z — model extraction failed`
 
-Issue body includes:
-- failed command-code version
-- extraction error message
-- link to workflow run logs
-- checklist for manual fix (`src/catalog.ts` anchors, tests, re-run sync)
-- current bundled catalog version still in use
+When extraction fails:
 
-When a subsequent sync succeeds after manual fix:
-- auto-close open `catalog-break` issues with comment referencing fix commit + release tag
+1. Fingerprint the Command Code version and normalized error signature (ignoring timestamps, absolute paths, and whitespace variation). Track the fingerprint, version, first/last sightings, and consecutive count in a hidden `<!-- cc-alert-state:{...} -->` marker in the issue body.
+2. With no matching open issue, create one assigned to `BrainerVirus` and verify that both `catalog-break` and `automation` were applied. Otherwise, use the tracked issue or adopt the newest matching legacy issue.
+3. A repeated fingerprint edits the body and increments the count without a comment. A different fingerprint resets the count and first-seen time, updates the same issue's title and body, and adds one comment identifying the change.
+4. The body includes the failed version and tarball URL, the extractor's stderr (up to 4,000 characters), `extractor-regression` or `transient` classification, the fingerprint and sightings, the last-good bundled version and age, a likely cause and troubleshooting checklist, and a link to the failed run. Failed extraction does not publish an npm release.
+
+Successful extraction closes every matching open issue, including unlabeled legacy duplicates, with a comment referencing the checkout commit that proved recovery and its latest reachable release tag (when present). The tag is not a promise that a new release has been published.
 
 ## npm Release Policy
 
@@ -242,7 +238,7 @@ Commit **extracted snapshots** (model JSON + expected counts/errors), not the pr
 
 `.github/ISSUE_TEMPLATE/catalog-break.yml`:
 - labels: `catalog-break`, `automation`
-- assignee: repo owner (if configured)
+- assignee: `BrainerVirus`
 - fields: command-code version, error, workflow URL
 
 ## Secrets and Permissions
@@ -251,7 +247,6 @@ Commit **extracted snapshots** (model JSON + expected counts/errors), not the pr
 |---|---|
 | `NPMJS` | npm **Automation** token, mapped to `NPM_TOKEN` and `NODE_AUTH_TOKEN`; publishes the plugin package (`brainervirus`) |
 | `RELEASE_SYNC_TOKEN` | PAT; opens bot PRs so CI runs on the branch, and pushes the post-release sync branch |
-| `CATALOG_PUSH_TOKEN` | optional fallback for `RELEASE_SYNC_TOKEN` |
 | `GITHUB_TOKEN` | workflow default; alone it cannot start CI on bot-opened PRs |
 
 One PR path only.
