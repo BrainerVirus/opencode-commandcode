@@ -16,7 +16,7 @@ Parent: [docs/2026-08-28-ci-catalog/spec.md](../2026-08-28-ci-catalog/spec.md)
 - Command Code CLI catalog is the source of truth for native vision vs text-only. The public GitHub repo is a stub; the field lives on every model object in the npm `command-code` bundle as `inputModalities: ["text"]` or `["text","image"]`.
 - Provider API `GET /provider/v1/models` has `context_length` only — no vision flags. Official docs Capabilities column is icons, not structured data.
 - models.dev may add extra modality strings; it must not flip a CLI text-only model to vision or wipe CLI vision on unmatched ids.
-- Last-resort text-only applies only when a model has **no** CLI `inputModalities` and no models.dev match (e.g. hardcoded extras).
+- Last-resort text-only applies only when a model has **no** CLI `inputModalities` and no models.dev match (e.g. an entry with no CLI inputModalities and no models.dev match).
 - Runtime still does not fetch models.dev. Sync writes the fields into `models.json`.
 - Do not overwrite CLI `reasoning` / `reasoningEfforts` from models.dev.
 - Do not inject capability text into the session prompt.

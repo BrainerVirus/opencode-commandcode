@@ -74,18 +74,6 @@ export const FALLBACK_LIMITS: Record<string, { context: number; output: number }
   "google/gemini-3.1-flash-lite": { context: 1000000, output: 65536 },
 };
 
-export const HARDCODED_EXTRAS: SnEntry[] = [
-  {
-    id: "Qwen/Qwen3.7-Max",
-    provider: "vercel-ai-gateway",
-    spec: "chatComplete",
-    label: "Qwen 3.7 Max",
-    name: "Qwen 3.7 Max",
-    description: "latest Qwen Max model",
-    reasoning: true,
-  },
-];
-
 export const TIER_MAP: Record<string, "premium" | "open-source"> = {
   anthropic: "premium",
   openai: "premium",
@@ -612,17 +600,6 @@ export function loadCatalogFromBundle(
       vendorContextLengths?.get(model.id.toLowerCase()),
     );
     if (entry) entries.push(entry);
-  }
-
-  for (const extra of HARDCODED_EXTRAS) {
-    if (!entries.some((e) => e.id === extra.id)) {
-      const entry = buildModelEntry(
-        extra,
-        costMap,
-        vendorContextLengths?.get(extra.id.toLowerCase()),
-      );
-      if (entry) entries.push(entry);
-    }
   }
 
   return sortModelEntries(entries);

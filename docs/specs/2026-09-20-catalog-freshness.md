@@ -26,11 +26,11 @@ Provider-side resolution (2026-09-20): the availability filter shipped in `fix(c
 
 ### Callable model authority
 
-The public `GET https://api.commandcode.ai/provider/v1/models` response is the availability authority at synchronization time. The extractor output, combining metadata read from the Command Code CLI bundle with repository-maintained hardcoded entries for known bundle gaps, remains the metadata authority for fields that the endpoint does not provide.
+The public `GET https://api.commandcode.ai/provider/v1/models` response is the availability authority at synchronization time. The extractor output, which is metadata read from the Command Code CLI bundle only, remains the metadata authority for fields that the endpoint does not provide.
 
 The publishable catalog is the exact-ID intersection of:
 
-- candidate entries produced from the selected Command Code CLI bundle and maintained hardcoded entries; and
+- candidate entries produced from the selected Command Code CLI bundle; and
 - IDs in the availability response's `data` array.
 
 Matching is case-sensitive and exact. Display names and suffixes must not be used to infer availability.

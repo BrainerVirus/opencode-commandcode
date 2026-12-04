@@ -689,11 +689,12 @@ describe("filterCatalogByAvailability", () => {
     expect(unavailable).toEqual(["GPT-5.5", "retired-promo"]);
   });
 
-  test("CLI-derived and HARDCODED_EXTRAS candidates pass through the same filter", () => {
-    const { retained } = filterCatalogByAvailability(
-      [entry("Qwen/Qwen3.7-Max"), entry("cli-model")],
-      ["Qwen/Qwen3.7-Max", "cli-model"],
+  test("namespaced ids match only on the full id, not a prefix or bare suffix", () => {
+    const { retained, unavailable } = filterCatalogByAvailability(
+      [entry("vendor/model-x"), entry("model-y"), entry("vendor/model-z")],
+      ["vendor/model-x", "vendor/model-y", "model-z"],
     );
-    expect(retained.map((e) => e.id).sort()).toEqual(["Qwen/Qwen3.7-Max", "cli-model"]);
+    expect(retained.map((e) => e.id)).toEqual(["vendor/model-x"]);
+    expect(unavailable).toEqual(["model-y", "vendor/model-z"]);
   });
 });
