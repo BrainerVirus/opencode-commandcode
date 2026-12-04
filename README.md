@@ -84,12 +84,12 @@ Catalog patches ship in new npm releases. OpenCode loads the version in its pack
 
 Optional, `~/.config/opencode/opencode-commandcode.json` (legacy fallback name `commandcode-go-opencode-provider.json` still loads). Unknown keys are ignored; every field has a default, and an invalid field falls back on its own without discarding the valid ones (an invalid `zdr` value keeps ZDR on).
 
-| Key                      | Default | Effect                                                                                                                                                                 |
-| ------------------------ | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `commandCodePackagePath` | `""`    | Maintainer override: extract the catalog from a local `command-code` checkout instead of the bundle. Same as env `COMMANDCODE_PACKAGE_PATH`.                           |
-| `debugStartupLogs`       | `false` | Also mirror the startup summary to stderr. Default is quiet (`startup.json` only).                                                                                     |
-| `disableModelSync`       | `false` | Accepted for forward compatibility; currently has no effect.                                                                                                           |
-| `zdr`                    | `false` | Send `x-cmd-zdr: 1` on every Provider API request (zero data retention). Same as env `CMD_ZDR=1`. A present but invalid value (e.g. the string `"true"`) counts as on. |
+| Key | Default | Effect |
+|---|---|---|
+| `commandCodePackagePath` | `""` | Maintainer override: extract the catalog from a local `command-code` checkout instead of the bundle. Same as env `COMMANDCODE_PACKAGE_PATH`. |
+| `debugStartupLogs` | `false` | Also mirror the startup summary to stderr. Default is quiet (`startup.json` only). |
+| `disableModelSync` | `false` | Accepted for forward compatibility; currently has no effect. |
+| `zdr` | `false` | Send `x-cmd-zdr: 1` on every Provider API request (zero data retention). Same as env `CMD_ZDR=1`. A present but invalid value (e.g. the string `"true"`) counts as on. |
 
 ## Zero data retention (ZDR)
 
