@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-05T06:01:24.173Z",
+  "generatedAt": "2026-12-05T18:01:12.188Z",
   "pluginVersion": "0.13.2",
   "commandCodeVersion": "1.95.0",
   "commandCodeTarball": "https://registry.npmjs.org/command-code/-/command-code-1.95.0.tgz",
-  "modelCount": 111,
-  "reasoningModelCount": 100,
+  "modelCount": 112,
+  "reasoningModelCount": 101,
   "extraction": {
     "modelCatalog": "ok",
     "costCatalog": "docs",
@@ -13,7 +13,7 @@
   },
   "costSources": {
     "cli": 0,
-    "officialDocs": 111,
+    "officialDocs": 112,
     "thirdParty": 0,
     "free": 0,
     "fallback": 0,
@@ -22,7 +22,10 @@
   "review": {
     "thirdParty": [],
     "free": [],
-    "unmatched": []
+    "unmatched": [],
+    "apiOnly": [
+      "stealth/tinsel-alpha:free"
+    ]
   },
   "status": "healthy"
 }
