@@ -4268,10 +4268,6 @@
       "context": 1048576,
       "output": 65536
     },
-    "supported_endpoints": [
-      "/chat/completions",
-      "/responses"
-    ],
     "attachment": true,
     "modalities": {
       "input": [
@@ -4282,6 +4278,10 @@
         "text"
       ]
     },
-    "release_date": "2026-12-04"
+    "release_date": "2026-12-04",
+    "supported_endpoints": [
+      "/chat/completions",
+      "/responses"
+    ]
   }
 ]
