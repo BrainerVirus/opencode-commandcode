@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-08T18:01:03.829Z",
+  "generatedAt": "2026-12-09T00:01:18.957Z",
   "pluginVersion": "0.13.6",
-  "commandCodeVersion": "1.96.0",
-  "commandCodeTarball": "https://registry.npmjs.org/command-code/-/command-code-1.96.0.tgz",
-  "modelCount": 113,
-  "reasoningModelCount": 102,
+  "commandCodeVersion": "1.96.1",
+  "commandCodeTarball": "https://registry.npmjs.org/command-code/-/command-code-1.96.1.tgz",
+  "modelCount": 116,
+  "reasoningModelCount": 108,
   "extraction": {
     "modelCatalog": "ok",
     "costCatalog": "docs",
@@ -13,7 +13,7 @@
   },
   "costSources": {
     "cli": 0,
-    "officialDocs": 113,
+    "officialDocs": 116,
     "thirdParty": 0,
     "free": 0,
     "fallback": 0,
@@ -24,7 +24,9 @@
     "free": [],
     "unmatched": [],
     "apiOnly": [
-      "stealth/crux-alpha:free"
+      "meta/muse-ember-1.1",
+      "meta/muse-ember-1.1:free",
+      "subquadratic/subq-savant-1.4:free"
     ]
   },
   "status": "healthy"

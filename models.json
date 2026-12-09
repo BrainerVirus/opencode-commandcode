@@ -1045,6 +1045,10 @@
     "name": "Crux Alpha",
     "tier": "open-source",
     "reasoning": true,
+    "reasoningEfforts": [
+      "off",
+      "high"
+    ],
     "tool_call": true,
     "cost": {
       "input": 0,
@@ -1055,9 +1059,6 @@
       "context": 1048576,
       "output": 65536
     },
-    "supported_endpoints": [
-      "/chat/completions"
-    ],
     "attachment": true,
     "modalities": {
       "input": [
@@ -1067,7 +1068,10 @@
       "output": [
         "text"
       ]
-    }
+    },
+    "supported_endpoints": [
+      "/chat/completions"
+    ]
   },
   {
     "id": "deepseek/deepseek-v4-flash",
@@ -2822,7 +2826,11 @@
     "id": "xiaomi/mimo-v2.6-flash",
     "name": "MiMo V2.6 Flash",
     "tier": "open-source",
-    "reasoning": false,
+    "reasoning": true,
+    "reasoningEfforts": [
+      "off",
+      "high"
+    ],
     "tool_call": true,
     "cost": {
       "input": 0.14,
@@ -2854,7 +2862,11 @@
     "id": "xiaomi/mimo-v2.6-pro",
     "name": "MiMo V2.6 Pro",
     "tier": "open-source",
-    "reasoning": false,
+    "reasoning": true,
+    "reasoningEfforts": [
+      "off",
+      "high"
+    ],
     "tool_call": true,
     "cost": {
       "input": 0.435,
@@ -2886,7 +2898,11 @@
     "id": "xiaomi/mimo-v2.6-pro-ultraspeed",
     "name": "MiMo V2.6 Pro UltraSpeed",
     "tier": "open-source",
-    "reasoning": false,
+    "reasoning": true,
+    "reasoningEfforts": [
+      "off",
+      "high"
+    ],
     "tool_call": true,
     "cost": {
       "input": 4.35,
@@ -3165,6 +3181,70 @@
       "/chat/completions",
       "/responses"
     ]
+  },
+  {
+    "id": "meta/muse-ember-1.1",
+    "name": "Muse Ember 1.1",
+    "tier": "open-source",
+    "reasoning": true,
+    "tool_call": true,
+    "cost": {
+      "input": 0.07,
+      "output": 0.35,
+      "cache_read": 0.002
+    },
+    "limit": {
+      "context": 1048576,
+      "output": 65536
+    },
+    "supported_endpoints": [
+      "/chat/completions",
+      "/responses"
+    ],
+    "attachment": true,
+    "modalities": {
+      "input": [
+        "text",
+        "image"
+      ],
+      "output": [
+        "text"
+      ]
+    },
+    "family": "muse-ember",
+    "release_date": "2026-12-08"
+  },
+  {
+    "id": "meta/muse-ember-1.1:free",
+    "name": "Muse Ember 1.1 Free",
+    "tier": "open-source",
+    "reasoning": true,
+    "tool_call": true,
+    "cost": {
+      "input": 0,
+      "output": 0,
+      "cache_read": 0
+    },
+    "limit": {
+      "context": 1048576,
+      "output": 65536
+    },
+    "supported_endpoints": [
+      "/chat/completions",
+      "/responses"
+    ],
+    "attachment": true,
+    "modalities": {
+      "input": [
+        "text",
+        "image"
+      ],
+      "output": [
+        "text"
+      ]
+    },
+    "family": "muse-ember",
+    "release_date": "2026-12-08"
   },
   {
     "id": "meta/muse-spark-1.1",
@@ -4116,9 +4196,9 @@
     ],
     "tool_call": true,
     "cost": {
-      "input": 0,
-      "output": 0,
-      "cache_read": 0
+      "input": 0.1,
+      "output": 0.5,
+      "cache_read": 0.01
     },
     "limit": {
       "context": 4194304,
@@ -4140,6 +4220,39 @@
       "/chat/completions",
       "/responses"
     ]
+  },
+  {
+    "id": "subquadratic/subq-savant-1.4:free",
+    "name": "SubQ Savant 1.4 Free",
+    "tier": "open-source",
+    "reasoning": true,
+    "tool_call": true,
+    "cost": {
+      "input": 0,
+      "output": 0,
+      "cache_read": 0
+    },
+    "limit": {
+      "context": 4194304,
+      "output": 65536
+    },
+    "supported_endpoints": [
+      "/chat/completions",
+      "/responses"
+    ],
+    "attachment": true,
+    "modalities": {
+      "input": [
+        "text",
+        "image"
+      ],
+      "output": [
+        "text"
+      ]
+    },
+    "family": "subq-savant",
+    "release_date": "2026-12-04",
+    "status": "beta"
   },
   {
     "id": "tencent/hy3-paid",
@@ -4307,7 +4420,6 @@
         "text"
       ]
     },
-    "release_date": "2026-12-04",
     "supported_endpoints": [
       "/chat/completions",
       "/responses"
