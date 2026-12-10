@@ -1308,9 +1308,9 @@
     ],
     "tool_call": true,
     "cost": {
-      "input": 2.4,
-      "output": 9.6,
-      "cache_read": 0.048
+      "input": 1.2,
+      "output": 4.8,
+      "cache_read": 0.024
     },
     "limit": {
       "context": 1048576,
