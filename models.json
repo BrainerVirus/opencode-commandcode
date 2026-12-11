@@ -2718,8 +2718,7 @@
     "family": "kimi-pro",
     "release_date": "2026-10-23",
     "supported_endpoints": [
-      "/chat/completions",
-      "/responses"
+      "/chat/completions"
     ]
   },
   {
