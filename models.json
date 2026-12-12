@@ -1003,6 +1003,52 @@
     ]
   },
   {
+    "id": "gpt-6.3-astra",
+    "name": "GPT-6.3 Astra",
+    "tier": "premium",
+    "reasoning": true,
+    "tool_call": true,
+    "cost": {
+      "input": 8,
+      "output": 40,
+      "cache_read": 0.4,
+      "cache_write": 10,
+      "tiers": [
+        {
+          "input": 16,
+          "output": 60,
+          "cache_read": 0.8,
+          "cache_write": 20,
+          "tier": {
+            "type": "context",
+            "size": 272000
+          }
+        }
+      ]
+    },
+    "limit": {
+      "context": 1050000,
+      "output": 65536,
+      "input": 922000
+    },
+    "supported_endpoints": [
+      "/chat/completions",
+      "/responses"
+    ],
+    "attachment": true,
+    "modalities": {
+      "input": [
+        "text",
+        "image"
+      ],
+      "output": [
+        "text"
+      ]
+    },
+    "family": "gpt-astra",
+    "release_date": "2026-12-11"
+  },
+  {
     "id": "reflection/beam-contributor:free",
     "name": "Beam 1.0 Contributor",
     "tier": "open-source",
