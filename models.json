@@ -1080,7 +1080,7 @@
       ]
     },
     "family": "beam",
-    "release_date": "2026-12-01",
+    "release_date": "2026-10-05",
     "supported_endpoints": [
       "/chat/completions",
       "/responses"
