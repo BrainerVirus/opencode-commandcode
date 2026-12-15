@@ -1007,6 +1007,13 @@
     "name": "GPT-6.3 Astra",
     "tier": "premium",
     "reasoning": true,
+    "reasoningEfforts": [
+      "low",
+      "medium",
+      "high",
+      "xhigh",
+      "max"
+    ],
     "tool_call": true,
     "cost": {
       "input": 8,
@@ -1031,10 +1038,6 @@
       "output": 65536,
       "input": 922000
     },
-    "supported_endpoints": [
-      "/chat/completions",
-      "/responses"
-    ],
     "attachment": true,
     "modalities": {
       "input": [
@@ -1046,7 +1049,11 @@
       ]
     },
     "family": "gpt-astra",
-    "release_date": "2026-12-11"
+    "release_date": "2026-12-11",
+    "supported_endpoints": [
+      "/chat/completions",
+      "/responses"
+    ]
   },
   {
     "id": "reflection/beam-contributor:free",
@@ -3232,6 +3239,13 @@
     "name": "Muse Ember 1.1",
     "tier": "open-source",
     "reasoning": true,
+    "reasoningEfforts": [
+      "low",
+      "medium",
+      "high",
+      "xhigh",
+      "max"
+    ],
     "tool_call": true,
     "cost": {
       "input": 0.07,
@@ -3242,10 +3256,6 @@
       "context": 1048576,
       "output": 65536
     },
-    "supported_endpoints": [
-      "/chat/completions",
-      "/responses"
-    ],
     "attachment": true,
     "modalities": {
       "input": [
@@ -3257,39 +3267,11 @@
       ]
     },
     "family": "muse-ember",
-    "release_date": "2026-12-08"
-  },
-  {
-    "id": "meta/muse-ember-1.1:free",
-    "name": "Muse Ember 1.1 Free",
-    "tier": "open-source",
-    "reasoning": true,
-    "tool_call": true,
-    "cost": {
-      "input": 0,
-      "output": 0,
-      "cache_read": 0
-    },
-    "limit": {
-      "context": 1048576,
-      "output": 65536
-    },
+    "release_date": "2026-12-08",
     "supported_endpoints": [
       "/chat/completions",
       "/responses"
-    ],
-    "attachment": true,
-    "modalities": {
-      "input": [
-        "text",
-        "image"
-      ],
-      "output": [
-        "text"
-      ]
-    },
-    "family": "muse-ember",
-    "release_date": "2026-12-08"
+    ]
   },
   {
     "id": "meta/muse-spark-1.1",
@@ -4264,6 +4246,43 @@
     "supported_endpoints": [
       "/chat/completions",
       "/responses"
+    ]
+  },
+  {
+    "id": "subquadratic/subq-savant-1.4:free",
+    "name": "SubQ Savant 1.4 Free",
+    "tier": "open-source",
+    "reasoning": true,
+    "reasoningEfforts": [
+      "low",
+      "high",
+      "max"
+    ],
+    "tool_call": true,
+    "cost": {
+      "input": 0,
+      "output": 0,
+      "cache_read": 0
+    },
+    "limit": {
+      "context": 4194304,
+      "output": 65536
+    },
+    "attachment": true,
+    "modalities": {
+      "input": [
+        "text",
+        "image"
+      ],
+      "output": [
+        "text"
+      ]
+    },
+    "family": "subq-savant",
+    "release_date": "2026-12-04",
+    "status": "beta",
+    "supported_endpoints": [
+      "/chat/completions"
     ]
   },
   {
