@@ -4172,43 +4172,6 @@
     ]
   },
   {
-    "id": "subquadratic/subq-savant-1.4:free",
-    "name": "SubQ Savant 1.4 Free",
-    "tier": "open-source",
-    "reasoning": true,
-    "reasoningEfforts": [
-      "low",
-      "high",
-      "max"
-    ],
-    "tool_call": true,
-    "cost": {
-      "input": 0,
-      "output": 0,
-      "cache_read": 0
-    },
-    "limit": {
-      "context": 4194304,
-      "output": 65536
-    },
-    "attachment": true,
-    "modalities": {
-      "input": [
-        "text",
-        "image"
-      ],
-      "output": [
-        "text"
-      ]
-    },
-    "family": "subq-savant",
-    "release_date": "2026-12-04",
-    "status": "beta",
-    "supported_endpoints": [
-      "/chat/completions"
-    ]
-  },
-  {
     "id": "tencent/hy3-paid",
     "name": "Tencent Hy3",
     "tier": "open-source",
