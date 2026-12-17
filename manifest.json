@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-17T00:01:17.279Z",
+  "generatedAt": "2026-12-17T06:01:06.402Z",
   "pluginVersion": "0.13.19",
-  "commandCodeVersion": "1.98.0",
-  "commandCodeTarball": "https://registry.npmjs.org/command-code/-/command-code-1.98.0.tgz",
+  "commandCodeVersion": "1.99.0",
+  "commandCodeTarball": "https://registry.npmjs.org/command-code/-/command-code-1.99.0.tgz",
   "modelCount": 113,
   "reasoningModelCount": 105,
   "extraction": {
