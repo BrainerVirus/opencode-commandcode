@@ -3183,7 +3183,7 @@
         "text"
       ]
     },
-    "family": "mistral",
+    "family": "mistral-flash",
     "release_date": "2026-12-17",
     "supported_endpoints": [
       "/chat/completions"
@@ -3219,7 +3219,7 @@
         "text"
       ]
     },
-    "family": "mistral",
+    "family": "mistral-nano",
     "release_date": "2026-12-17",
     "supported_endpoints": [
       "/chat/completions"
