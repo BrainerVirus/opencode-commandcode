@@ -3158,6 +3158,11 @@
     "name": "Mistral 5 Flash",
     "tier": "open-source",
     "reasoning": true,
+    "reasoningEfforts": [
+      "low",
+      "high",
+      "max"
+    ],
     "tool_call": true,
     "cost": {
       "input": 0.21,
@@ -3168,9 +3173,6 @@
       "context": 1048576,
       "output": 65536
     },
-    "supported_endpoints": [
-      "/chat/completions"
-    ],
     "attachment": true,
     "modalities": {
       "input": [
@@ -3182,13 +3184,21 @@
       ]
     },
     "family": "mistral",
-    "release_date": "2026-12-17"
+    "release_date": "2026-12-17",
+    "supported_endpoints": [
+      "/chat/completions"
+    ]
   },
   {
     "id": "mistral/mistral-5-nano",
     "name": "Mistral 5 Nano",
     "tier": "open-source",
     "reasoning": true,
+    "reasoningEfforts": [
+      "low",
+      "high",
+      "max"
+    ],
     "tool_call": true,
     "cost": {
       "input": 0.105,
@@ -3199,9 +3209,6 @@
       "context": 1048576,
       "output": 65536
     },
-    "supported_endpoints": [
-      "/chat/completions"
-    ],
     "attachment": true,
     "modalities": {
       "input": [
@@ -3213,7 +3220,10 @@
       ]
     },
     "family": "mistral",
-    "release_date": "2026-12-17"
+    "release_date": "2026-12-17",
+    "supported_endpoints": [
+      "/chat/completions"
+    ]
   },
   {
     "id": "mistral/mistral-large-4",
