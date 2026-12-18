@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-17T12:01:04.771Z",
+  "generatedAt": "2026-12-18T00:01:39.668Z",
   "pluginVersion": "0.13.21",
   "commandCodeVersion": "1.99.0",
   "commandCodeTarball": "https://registry.npmjs.org/command-code/-/command-code-1.99.0.tgz",
-  "modelCount": 112,
-  "reasoningModelCount": 104,
+  "modelCount": 114,
+  "reasoningModelCount": 106,
   "extraction": {
     "modelCatalog": "ok",
     "costCatalog": "docs",
@@ -13,7 +13,7 @@
   },
   "costSources": {
     "cli": 0,
-    "officialDocs": 112,
+    "officialDocs": 114,
     "thirdParty": 0,
     "free": 0,
     "fallback": 0,
@@ -22,7 +22,11 @@
   "review": {
     "thirdParty": [],
     "free": [],
-    "unmatched": []
+    "unmatched": [],
+    "apiOnly": [
+      "mistral/mistral-5-flash",
+      "mistral/mistral-5-nano"
+    ]
   },
   "status": "healthy"
 }

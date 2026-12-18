@@ -876,8 +876,7 @@
     },
     "limit": {
       "context": 1050000,
-      "output": 65536,
-      "input": 922000
+      "output": 65536
     },
     "attachment": true,
     "modalities": {
@@ -929,8 +928,7 @@
     },
     "limit": {
       "context": 1050000,
-      "output": 65536,
-      "input": 922000
+      "output": 65536
     },
     "attachment": true,
     "modalities": {
@@ -982,8 +980,7 @@
     },
     "limit": {
       "context": 1050000,
-      "output": 65536,
-      "input": 922000
+      "output": 65536
     },
     "attachment": true,
     "modalities": {
@@ -1035,8 +1032,7 @@
     },
     "limit": {
       "context": 1050000,
-      "output": 65536,
-      "input": 922000
+      "output": 65536
     },
     "attachment": true,
     "modalities": {
@@ -1049,7 +1045,7 @@
       ]
     },
     "family": "gpt-astra",
-    "release_date": "2026-12-15",
+    "release_date": "2026-12-11",
     "supported_endpoints": [
       "/chat/completions",
       "/responses"
@@ -3156,6 +3152,68 @@
     "supported_endpoints": [
       "/chat/completions"
     ]
+  },
+  {
+    "id": "mistral/mistral-5-flash",
+    "name": "Mistral 5 Flash",
+    "tier": "open-source",
+    "reasoning": true,
+    "tool_call": true,
+    "cost": {
+      "input": 0.21,
+      "output": 0.6,
+      "cache_read": 0.025
+    },
+    "limit": {
+      "context": 1048576,
+      "output": 65536
+    },
+    "supported_endpoints": [
+      "/chat/completions"
+    ],
+    "attachment": true,
+    "modalities": {
+      "input": [
+        "text",
+        "image"
+      ],
+      "output": [
+        "text"
+      ]
+    },
+    "family": "mistral",
+    "release_date": "2026-12-17"
+  },
+  {
+    "id": "mistral/mistral-5-nano",
+    "name": "Mistral 5 Nano",
+    "tier": "open-source",
+    "reasoning": true,
+    "tool_call": true,
+    "cost": {
+      "input": 0.105,
+      "output": 0.3,
+      "cache_read": 0.0125
+    },
+    "limit": {
+      "context": 1048576,
+      "output": 65536
+    },
+    "supported_endpoints": [
+      "/chat/completions"
+    ],
+    "attachment": true,
+    "modalities": {
+      "input": [
+        "text",
+        "image"
+      ],
+      "output": [
+        "text"
+      ]
+    },
+    "family": "mistral",
+    "release_date": "2026-12-17"
   },
   {
     "id": "mistral/mistral-large-4",
