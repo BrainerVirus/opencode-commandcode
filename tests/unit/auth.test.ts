@@ -3,6 +3,7 @@ import { resolveApiKey } from "@/src/auth.js";
 
 beforeEach(() => {
   delete process.env.COMMANDCODE_API_KEY;
+  delete process.env.CMD_API_KEY;
 });
 
 test("resolves from explicit apiKey option", () => {
@@ -14,6 +15,20 @@ test("resolves from COMMANDCODE_API_KEY env var", () => {
   process.env.COMMANDCODE_API_KEY = "sk-from-env";
   const result = resolveApiKey({});
   expect(result).toBe("sk-from-env");
+});
+
+test("resolves from CMD_API_KEY env var as an alias", () => {
+  process.env.CMD_API_KEY = "sk-from-cmd-env";
+  expect(resolveApiKey({})).toBe("sk-from-cmd-env");
+  expect(resolveApiKey({ env: { CMD_API_KEY: "sk-from-options-cmd-env" } })).toBe(
+    "sk-from-options-cmd-env",
+  );
+});
+
+test("COMMANDCODE_API_KEY wins over CMD_API_KEY when both are set", () => {
+  process.env.COMMANDCODE_API_KEY = "sk-primary";
+  process.env.CMD_API_KEY = "sk-alias";
+  expect(resolveApiKey({})).toBe("sk-primary");
 });
 
 test("explicit apiKey takes priority over env var", () => {

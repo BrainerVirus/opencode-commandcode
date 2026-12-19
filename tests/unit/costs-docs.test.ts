@@ -255,6 +255,41 @@ describe("applyOfficialPricing", () => {
     expect(applyOfficialPricing([model], new Map())).toBe(0);
     expect(model.cost).toEqual({ input: 0.5, output: 2 });
   });
+
+  test("official capabilities and deprecation override earlier metadata", () => {
+    const officialRow = (overrides: Partial<OfficialModelRow> = {}): OfficialModelRow => ({
+      id: "vendor/model",
+      name: "Model",
+      free: false,
+      deprecated: false,
+      contextWindow: 1000000,
+      caps: { text: true, vision: false, reasoning: false },
+      tiers: [{ rates: { input: 1, output: 2 } }],
+      ...overrides,
+    });
+    const model = entry("vendor/model", {
+      reasoning: true,
+      reasoningEfforts: ["high"],
+      attachment: true,
+      modalities: { input: ["text", "image"], output: ["text"] },
+      status: "deprecated",
+    });
+    applyOfficialPricing([model], new Map([["vendor/model", officialRow()]]));
+    expect(model).toMatchObject({
+      reasoning: false,
+      attachment: false,
+      modalities: { input: ["text"], output: ["text"] },
+    });
+    expect(model.reasoningEfforts).toBeUndefined();
+    expect(model.status).toBeUndefined();
+
+    const deprecated = entry("vendor/model");
+    applyOfficialPricing(
+      [deprecated],
+      new Map([["vendor/model", officialRow({ deprecated: true })]]),
+    );
+    expect(deprecated.status).toBe("deprecated");
+  });
 });
 
 describe("dated snapshot aliases", () => {

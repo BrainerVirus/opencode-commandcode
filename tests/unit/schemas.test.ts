@@ -243,7 +243,7 @@ describe("PluginFileConfigSchema", () => {
       disableModelSync: false,
       commandCodePackagePath: "",
       debugStartupLogs: false,
-      zdr: false,
+      zdr: true,
       sessionIdHeader: true,
     });
   });
@@ -271,7 +271,7 @@ describe("PluginFileConfigSchema", () => {
       disableModelSync: false,
       commandCodePackagePath: "",
       debugStartupLogs: false,
-      zdr: false,
+      zdr: true,
       sessionIdHeader: true,
     });
   });
@@ -290,7 +290,7 @@ describe("PluginFileConfigSchema", () => {
       disableModelSync: false,
       commandCodePackagePath: "/opt/cc",
       debugStartupLogs: false,
-      zdr: false,
+      zdr: true,
       sessionIdHeader: true,
     });
   });

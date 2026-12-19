@@ -34,6 +34,8 @@
     },
     "family": "claude-fable",
     "release_date": "2026-06-09",
+    "temperature": false,
+    "zdr": false,
     "supported_endpoints": [
       "/messages"
     ]
@@ -73,6 +75,8 @@
     },
     "family": "claude-fable",
     "release_date": "2026-09-01",
+    "temperature": false,
+    "zdr": false,
     "supported_endpoints": [
       "/messages"
     ]
@@ -112,6 +116,9 @@
     },
     "family": "claude-fable",
     "release_date": "2026-11-09",
+    "status": "beta",
+    "temperature": false,
+    "zdr": false,
     "supported_endpoints": [
       "/messages"
     ]
@@ -144,6 +151,8 @@
     },
     "family": "claude-haiku",
     "release_date": "2025-10-15",
+    "temperature": true,
+    "zdr": true,
     "supported_endpoints": [
       "/messages"
     ]
@@ -195,6 +204,8 @@
     },
     "family": "claude-haiku",
     "release_date": "2026-10-07",
+    "temperature": false,
+    "zdr": true,
     "supported_endpoints": [
       "/messages"
     ]
@@ -234,6 +245,8 @@
     },
     "family": "claude-opus",
     "release_date": "2026-04-16",
+    "temperature": false,
+    "zdr": true,
     "supported_endpoints": [
       "/messages"
     ]
@@ -273,6 +286,8 @@
     },
     "family": "claude-opus",
     "release_date": "2026-05-28",
+    "temperature": false,
+    "zdr": true,
     "supported_endpoints": [
       "/messages"
     ]
@@ -312,6 +327,8 @@
     },
     "family": "claude-opus",
     "release_date": "2026-07-24",
+    "temperature": false,
+    "zdr": true,
     "supported_endpoints": [
       "/messages"
     ]
@@ -351,6 +368,8 @@
     },
     "family": "claude-opus",
     "release_date": "2026-09-22",
+    "temperature": false,
+    "zdr": true,
     "supported_endpoints": [
       "/messages"
     ]
@@ -390,6 +409,8 @@
     },
     "family": "claude-sonnet",
     "release_date": "2026-02-17",
+    "temperature": true,
+    "zdr": true,
     "supported_endpoints": [
       "/messages"
     ]
@@ -429,6 +450,8 @@
     },
     "family": "claude-sonnet",
     "release_date": "2026-06-30",
+    "temperature": false,
+    "zdr": true,
     "supported_endpoints": [
       "/messages"
     ]
@@ -468,6 +491,8 @@
     },
     "family": "claude-sonnet",
     "release_date": "2026-09-28",
+    "temperature": false,
+    "zdr": true,
     "supported_endpoints": [
       "/messages"
     ]
@@ -507,6 +532,8 @@
     },
     "family": "gpt-codex",
     "release_date": "2026-02-05",
+    "temperature": true,
+    "zdr": true,
     "supported_endpoints": [
       "/chat/completions",
       "/responses"
@@ -547,6 +574,8 @@
     },
     "family": "gpt",
     "release_date": "2026-03-05",
+    "temperature": true,
+    "zdr": true,
     "supported_endpoints": [
       "/chat/completions",
       "/responses"
@@ -586,6 +615,8 @@
     },
     "family": "gpt-mini",
     "release_date": "2026-03-17",
+    "temperature": true,
+    "zdr": true,
     "supported_endpoints": [
       "/chat/completions",
       "/responses"
@@ -626,6 +657,8 @@
     },
     "family": "gpt",
     "release_date": "2026-04-23",
+    "temperature": true,
+    "zdr": true,
     "supported_endpoints": [
       "/chat/completions",
       "/responses"
@@ -679,6 +712,8 @@
     },
     "family": "gpt-astra",
     "release_date": "2026-09-04",
+    "temperature": false,
+    "zdr": true,
     "supported_endpoints": [
       "/chat/completions",
       "/responses"
@@ -732,6 +767,8 @@
     },
     "family": "gpt-luna",
     "release_date": "2026-09-22",
+    "temperature": true,
+    "zdr": true,
     "supported_endpoints": [
       "/chat/completions",
       "/responses"
@@ -785,6 +822,8 @@
     },
     "family": "gpt-sol",
     "release_date": "2026-09-22",
+    "temperature": true,
+    "zdr": true,
     "supported_endpoints": [
       "/chat/completions",
       "/responses"
@@ -838,6 +877,8 @@
     },
     "family": "gpt-sol",
     "release_date": "2026-09-29",
+    "temperature": false,
+    "zdr": true,
     "supported_endpoints": [
       "/chat/completions",
       "/responses"
@@ -891,6 +932,8 @@
     },
     "family": "gpt-terra",
     "release_date": "2026-10-26",
+    "temperature": true,
+    "zdr": true,
     "supported_endpoints": [
       "/chat/completions",
       "/responses"
@@ -944,6 +987,8 @@
     },
     "family": "gpt-astra",
     "release_date": "2026-11-17",
+    "temperature": false,
+    "zdr": true,
     "supported_endpoints": [
       "/chat/completions",
       "/responses"
@@ -997,6 +1042,8 @@
     },
     "family": "gpt-sol",
     "release_date": "2026-11-17",
+    "temperature": false,
+    "zdr": true,
     "supported_endpoints": [
       "/chat/completions",
       "/responses"
@@ -1035,7 +1082,8 @@
     },
     "limit": {
       "context": 1050000,
-      "output": 65536
+      "output": 65536,
+      "input": 922000
     },
     "attachment": true,
     "modalities": {
@@ -1049,6 +1097,8 @@
     },
     "family": "gpt-astra",
     "release_date": "2026-12-11",
+    "temperature": false,
+    "zdr": true,
     "supported_endpoints": [
       "/chat/completions",
       "/responses"
@@ -1087,6 +1137,8 @@
     },
     "family": "beam",
     "release_date": "2026-10-05",
+    "temperature": true,
+    "zdr": false,
     "supported_endpoints": [
       "/chat/completions",
       "/responses"
@@ -1121,6 +1173,7 @@
         "text"
       ]
     },
+    "zdr": false,
     "supported_endpoints": [
       "/chat/completions"
     ]
@@ -1143,7 +1196,8 @@
     },
     "limit": {
       "context": 1000000,
-      "output": 384000
+      "output": 384000,
+      "input": 1000000
     },
     "attachment": false,
     "modalities": {
@@ -1156,6 +1210,8 @@
     },
     "family": "deepseek-flash",
     "release_date": "2026-04-24",
+    "temperature": true,
+    "zdr": true,
     "supported_endpoints": [
       "/chat/completions",
       "/responses",
@@ -1193,6 +1249,8 @@
     },
     "family": "deepseek-flash",
     "release_date": "2026-04-24",
+    "temperature": true,
+    "zdr": true,
     "supported_endpoints": [
       "/chat/completions"
     ]
@@ -1215,7 +1273,8 @@
     },
     "limit": {
       "context": 1000000,
-      "output": 65536
+      "output": 65536,
+      "input": 1000000
     },
     "attachment": true,
     "modalities": {
@@ -1229,6 +1288,8 @@
     },
     "family": "deepseek-flash",
     "release_date": "2026-08-21",
+    "temperature": true,
+    "zdr": true,
     "supported_endpoints": [
       "/chat/completions",
       "/responses"
@@ -1265,6 +1326,8 @@
     },
     "family": "deepseek-pro",
     "release_date": "2026-04-24",
+    "temperature": true,
+    "zdr": true,
     "supported_endpoints": [
       "/chat/completions",
       "/responses"
@@ -1303,6 +1366,8 @@
     },
     "family": "deepseek-flash",
     "release_date": "2026-12-14",
+    "temperature": true,
+    "zdr": true,
     "supported_endpoints": [
       "/chat/completions",
       "/responses",
@@ -1342,6 +1407,8 @@
     },
     "family": "deepseek-flash",
     "release_date": "2026-09-10",
+    "temperature": true,
+    "zdr": false,
     "supported_endpoints": [
       "/chat/completions",
       "/responses"
@@ -1378,6 +1445,7 @@
         "text"
       ]
     },
+    "zdr": true,
     "supported_endpoints": [
       "/chat/completions",
       "/responses"
@@ -1416,6 +1484,8 @@
     },
     "family": "ergo",
     "release_date": "2026-12-01",
+    "temperature": false,
+    "zdr": true,
     "supported_endpoints": [
       "/chat/completions",
       "/responses",
@@ -1448,6 +1518,8 @@
     },
     "family": "flint",
     "release_date": "2026-12-02",
+    "temperature": true,
+    "zdr": false,
     "supported_endpoints": [
       "/chat/completions",
       "/responses"
@@ -1484,6 +1556,8 @@
     },
     "family": "fugu-ultra",
     "release_date": "2026-06-15",
+    "temperature": false,
+    "zdr": false,
     "supported_endpoints": [
       "/chat/completions",
       "/responses"
@@ -1507,7 +1581,8 @@
     },
     "limit": {
       "context": 1000000,
-      "output": 65536
+      "output": 65536,
+      "input": 1000000
     },
     "attachment": true,
     "modalities": {
@@ -1521,6 +1596,8 @@
     },
     "family": "gemini-flash-lite",
     "release_date": "2026-05-07",
+    "temperature": true,
+    "zdr": true,
     "supported_endpoints": [
       "/chat/completions",
       "/responses"
@@ -1544,7 +1621,8 @@
     },
     "limit": {
       "context": 1000000,
-      "output": 65536
+      "output": 65536,
+      "input": 1000000
     },
     "attachment": true,
     "modalities": {
@@ -1558,6 +1636,8 @@
     },
     "family": "gemini-flash",
     "release_date": "2026-05-19",
+    "temperature": true,
+    "zdr": true,
     "supported_endpoints": [
       "/chat/completions",
       "/responses"
@@ -1595,6 +1675,8 @@
     },
     "family": "gemini-flash-lite",
     "release_date": "2026-07-21",
+    "temperature": true,
+    "zdr": true,
     "supported_endpoints": [
       "/chat/completions",
       "/responses"
@@ -1618,7 +1700,8 @@
     },
     "limit": {
       "context": 1000000,
-      "output": 65536
+      "output": 65536,
+      "input": 1000000
     },
     "attachment": true,
     "modalities": {
@@ -1632,6 +1715,8 @@
     },
     "family": "gemini-flash",
     "release_date": "2026-07-21",
+    "temperature": true,
+    "zdr": true,
     "supported_endpoints": [
       "/chat/completions",
       "/responses"
@@ -1656,7 +1741,8 @@
     },
     "limit": {
       "context": 1048576,
-      "output": 65536
+      "output": 65536,
+      "input": 1048576
     },
     "attachment": true,
     "modalities": {
@@ -1670,6 +1756,8 @@
     },
     "family": "gemini-flash",
     "release_date": "2026-08-13",
+    "temperature": true,
+    "zdr": true,
     "supported_endpoints": [
       "/chat/completions"
     ]
@@ -1706,6 +1794,8 @@
     },
     "family": "gemini-flash",
     "release_date": "2026-09-02",
+    "temperature": true,
+    "zdr": true,
     "supported_endpoints": [
       "/chat/completions",
       "/responses"
@@ -1729,7 +1819,8 @@
     },
     "limit": {
       "context": 1000000,
-      "output": 65536
+      "output": 65536,
+      "input": 1000000
     },
     "attachment": true,
     "modalities": {
@@ -1743,6 +1834,8 @@
     },
     "family": "gemini",
     "release_date": "2026-10-13",
+    "temperature": false,
+    "zdr": true,
     "supported_endpoints": [
       "/chat/completions",
       "/responses"
@@ -1766,7 +1859,8 @@
     },
     "limit": {
       "context": 1000000,
-      "output": 65536
+      "output": 65536,
+      "input": 1000000
     },
     "attachment": true,
     "modalities": {
@@ -1780,6 +1874,8 @@
     },
     "family": "gemini",
     "release_date": "2026-11-10",
+    "temperature": false,
+    "zdr": true,
     "supported_endpoints": [
       "/chat/completions",
       "/responses"
@@ -1804,7 +1900,8 @@
     },
     "limit": {
       "context": 1000000,
-      "output": 65536
+      "output": 65536,
+      "input": 983040
     },
     "attachment": true,
     "modalities": {
@@ -1818,6 +1915,8 @@
     },
     "family": "gemini",
     "release_date": "2026-11-18",
+    "temperature": false,
+    "zdr": true,
     "supported_endpoints": [
       "/chat/completions",
       "/responses"
@@ -1856,6 +1955,8 @@
     },
     "family": "gemini",
     "release_date": "2026-12-18",
+    "temperature": false,
+    "zdr": false,
     "supported_endpoints": [
       "/chat/completions",
       "/responses"
@@ -1874,7 +1975,8 @@
     },
     "limit": {
       "context": 200000,
-      "output": 131072
+      "output": 131072,
+      "input": 200000
     },
     "attachment": false,
     "modalities": {
@@ -1887,6 +1989,8 @@
     },
     "family": "glm",
     "release_date": "2026-02-12",
+    "temperature": true,
+    "zdr": true,
     "supported_endpoints": [
       "/chat/completions",
       "/responses"
@@ -1918,6 +2022,8 @@
     },
     "family": "glm",
     "release_date": "2026-04-07",
+    "temperature": true,
+    "zdr": true,
     "supported_endpoints": [
       "/chat/completions",
       "/responses"
@@ -1953,7 +2059,8 @@
     },
     "family": "glm",
     "release_date": "2026-06-16",
-    "status": "deprecated",
+    "temperature": true,
+    "zdr": true,
     "supported_endpoints": [
       "/chat/completions",
       "/responses"
@@ -1974,11 +2081,10 @@
       "context": 1000000,
       "output": 65536
     },
-    "attachment": true,
+    "attachment": false,
     "modalities": {
       "input": [
-        "text",
-        "image"
+        "text"
       ],
       "output": [
         "text"
@@ -1986,7 +2092,8 @@
     },
     "family": "glm",
     "release_date": "2026-06-16",
-    "status": "deprecated",
+    "temperature": true,
+    "zdr": true,
     "supported_endpoints": [
       "/chat/completions",
       "/responses"
@@ -2023,6 +2130,8 @@
     },
     "family": "glm",
     "release_date": "2026-08-14",
+    "temperature": true,
+    "zdr": true,
     "supported_endpoints": [
       "/chat/completions",
       "/responses"
@@ -2046,7 +2155,8 @@
     },
     "limit": {
       "context": 1048576,
-      "output": 131072
+      "output": 131072,
+      "input": 1048576
     },
     "attachment": true,
     "modalities": {
@@ -2060,6 +2170,8 @@
     },
     "family": "glm-flash",
     "release_date": "2026-08-26",
+    "temperature": true,
+    "zdr": true,
     "supported_endpoints": [
       "/chat/completions",
       "/messages"
@@ -2097,6 +2209,8 @@
     },
     "family": "glm-flash",
     "release_date": "2026-09-18",
+    "temperature": true,
+    "zdr": true,
     "supported_endpoints": [
       "/chat/completions",
       "/responses"
@@ -2120,7 +2234,8 @@
     },
     "limit": {
       "context": 1000000,
-      "output": 128000
+      "output": 128000,
+      "input": 1000000
     },
     "attachment": true,
     "modalities": {
@@ -2134,6 +2249,8 @@
     },
     "family": "glm",
     "release_date": "2026-11-23",
+    "temperature": true,
+    "zdr": true,
     "supported_endpoints": [
       "/chat/completions",
       "/responses"
@@ -2170,6 +2287,8 @@
       ]
     },
     "release_date": "2026-10-07",
+    "temperature": true,
+    "zdr": false,
     "supported_endpoints": [
       "/chat/completions",
       "/responses"
@@ -2223,6 +2342,8 @@
     },
     "family": "gpt-luna",
     "release_date": "2026-07-09",
+    "temperature": true,
+    "zdr": true,
     "supported_endpoints": [
       "/chat/completions",
       "/responses"
@@ -2276,6 +2397,8 @@
     },
     "family": "gpt-sol",
     "release_date": "2026-07-09",
+    "temperature": true,
+    "zdr": true,
     "supported_endpoints": [
       "/chat/completions",
       "/responses"
@@ -2329,6 +2452,8 @@
     },
     "family": "gpt-terra",
     "release_date": "2026-07-09",
+    "temperature": true,
+    "zdr": true,
     "supported_endpoints": [
       "/chat/completions",
       "/responses"
@@ -2366,6 +2491,8 @@
     },
     "family": "grok",
     "release_date": "2026-07-08",
+    "temperature": true,
+    "zdr": true,
     "supported_endpoints": [
       "/chat/completions",
       "/responses"
@@ -2401,7 +2528,8 @@
     },
     "limit": {
       "context": 500000,
-      "output": 65536
+      "output": 65536,
+      "input": 500000
     },
     "attachment": true,
     "modalities": {
@@ -2415,6 +2543,8 @@
     },
     "family": "grok",
     "release_date": "2026-08-12",
+    "temperature": true,
+    "zdr": true,
     "supported_endpoints": [
       "/chat/completions",
       "/responses"
@@ -2464,6 +2594,8 @@
     },
     "family": "grok",
     "release_date": "2026-09-21",
+    "temperature": true,
+    "zdr": true,
     "supported_endpoints": [
       "/chat/completions",
       "/responses"
@@ -2482,7 +2614,8 @@
     },
     "limit": {
       "context": 256000,
-      "output": 65536
+      "output": 65536,
+      "input": 256000
     },
     "attachment": true,
     "modalities": {
@@ -2496,6 +2629,8 @@
     },
     "family": "inkling",
     "release_date": "2026-07-15",
+    "temperature": true,
+    "zdr": true,
     "supported_endpoints": [
       "/chat/completions",
       "/responses"
@@ -2521,7 +2656,8 @@
     },
     "limit": {
       "context": 1048576,
-      "output": 65536
+      "output": 65536,
+      "input": 1048576
     },
     "attachment": true,
     "modalities": {
@@ -2535,6 +2671,8 @@
     },
     "family": "inkling-mini",
     "release_date": "2026-11-20",
+    "temperature": true,
+    "zdr": true,
     "supported_endpoints": [
       "/chat/completions"
     ]
@@ -2572,6 +2710,9 @@
     },
     "family": "inkling-small",
     "release_date": "2026-11-05",
+    "status": "beta",
+    "temperature": true,
+    "zdr": true,
     "supported_endpoints": [
       "/chat/completions",
       "/responses"
@@ -2590,7 +2731,8 @@
     },
     "limit": {
       "context": 1000000,
-      "output": 65536
+      "output": 65536,
+      "input": 524288
     },
     "attachment": true,
     "modalities": {
@@ -2604,6 +2746,8 @@
     },
     "family": "inkling-small",
     "release_date": "2026-07-30",
+    "temperature": true,
+    "zdr": true,
     "supported_endpoints": [
       "/chat/completions",
       "/responses"
@@ -2636,6 +2780,8 @@
     },
     "family": "kimi",
     "release_date": "2026-01-27",
+    "temperature": false,
+    "zdr": true,
     "supported_endpoints": [
       "/chat/completions",
       "/responses"
@@ -2654,7 +2800,8 @@
     },
     "limit": {
       "context": 256000,
-      "output": 131072
+      "output": 131072,
+      "input": 256000
     },
     "attachment": true,
     "modalities": {
@@ -2668,6 +2815,8 @@
     },
     "family": "kimi",
     "release_date": "2026-04-20",
+    "temperature": true,
+    "zdr": true,
     "supported_endpoints": [
       "/chat/completions",
       "/responses"
@@ -2686,7 +2835,8 @@
     },
     "limit": {
       "context": 256000,
-      "output": 65536
+      "output": 65536,
+      "input": 229376
     },
     "attachment": true,
     "modalities": {
@@ -2700,6 +2850,8 @@
     },
     "family": "kimi-code",
     "release_date": "2026-06-12",
+    "temperature": false,
+    "zdr": true,
     "supported_endpoints": [
       "/chat/completions",
       "/responses"
@@ -2718,7 +2870,8 @@
     },
     "limit": {
       "context": 262000,
-      "output": 65536
+      "output": 65536,
+      "input": 262000
     },
     "attachment": true,
     "modalities": {
@@ -2732,6 +2885,8 @@
     },
     "family": "kimi-code",
     "release_date": "2026-06-12",
+    "temperature": false,
+    "zdr": true,
     "supported_endpoints": [
       "/chat/completions",
       "/responses"
@@ -2755,7 +2910,8 @@
     },
     "limit": {
       "context": 1000000,
-      "output": 65536
+      "output": 65536,
+      "input": 1000000
     },
     "attachment": true,
     "modalities": {
@@ -2769,6 +2925,8 @@
     },
     "family": "kimi",
     "release_date": "2026-07-16",
+    "temperature": false,
+    "zdr": true,
     "supported_endpoints": [
       "/chat/completions",
       "/responses",
@@ -2793,7 +2951,8 @@
     },
     "limit": {
       "context": 1048576,
-      "output": 65536
+      "output": 65536,
+      "input": 1048576
     },
     "attachment": true,
     "modalities": {
@@ -2807,6 +2966,8 @@
     },
     "family": "kimi-pro",
     "release_date": "2026-10-23",
+    "temperature": false,
+    "zdr": true,
     "supported_endpoints": [
       "/chat/completions"
     ]
@@ -2829,7 +2990,8 @@
     },
     "limit": {
       "context": 262144,
-      "output": 32768
+      "output": 32768,
+      "input": 262144
     },
     "attachment": false,
     "modalities": {
@@ -2842,6 +3004,8 @@
     },
     "family": "ling-flash",
     "release_date": "2026-09-29",
+    "temperature": true,
+    "zdr": true,
     "supported_endpoints": [
       "/chat/completions"
     ]
@@ -2877,6 +3041,8 @@
     },
     "family": "ling-flash",
     "release_date": "2026-10-30",
+    "temperature": true,
+    "zdr": true,
     "supported_endpoints": [
       "/chat/completions"
     ]
@@ -2894,7 +3060,8 @@
     },
     "limit": {
       "context": 1048576,
-      "output": 65536
+      "output": 65536,
+      "input": 1000000
     },
     "attachment": false,
     "modalities": {
@@ -2907,6 +3074,8 @@
     },
     "family": "longcat",
     "release_date": "2026-06-30",
+    "temperature": true,
+    "zdr": false,
     "supported_endpoints": [
       "/chat/completions"
     ]
@@ -2942,6 +3111,8 @@
     },
     "family": "mimo-flash",
     "release_date": "2026-09-22",
+    "temperature": true,
+    "zdr": true,
     "supported_endpoints": [
       "/chat/completions",
       "/responses"
@@ -2978,6 +3149,8 @@
     },
     "family": "mimo-pro",
     "release_date": "2026-09-22",
+    "temperature": true,
+    "zdr": true,
     "supported_endpoints": [
       "/chat/completions",
       "/responses"
@@ -3000,7 +3173,8 @@
     },
     "limit": {
       "context": 1048576,
-      "output": 65536
+      "output": 65536,
+      "input": 1048576
     },
     "attachment": true,
     "modalities": {
@@ -3014,6 +3188,8 @@
     },
     "family": "mimo-pro",
     "release_date": "2026-09-22",
+    "temperature": true,
+    "zdr": false,
     "supported_endpoints": [
       "/chat/completions",
       "/responses"
@@ -3032,7 +3208,8 @@
     },
     "limit": {
       "context": 200000,
-      "output": 131072
+      "output": 131072,
+      "input": 196601
     },
     "attachment": false,
     "modalities": {
@@ -3045,6 +3222,8 @@
     },
     "family": "minimax-m",
     "release_date": "2026-02-12",
+    "temperature": true,
+    "zdr": true,
     "supported_endpoints": [
       "/chat/completions",
       "/responses"
@@ -3063,7 +3242,8 @@
     },
     "limit": {
       "context": 200000,
-      "output": 131072
+      "output": 131072,
+      "input": 200000
     },
     "attachment": false,
     "modalities": {
@@ -3076,6 +3256,8 @@
     },
     "family": "minimax-m",
     "release_date": "2026-03-18",
+    "temperature": true,
+    "zdr": true,
     "supported_endpoints": [
       "/chat/completions",
       "/responses"
@@ -3113,6 +3295,8 @@
     },
     "family": "minimax-m",
     "release_date": "2026-06-01",
+    "temperature": true,
+    "zdr": false,
     "supported_endpoints": [
       "/chat/completions",
       "/responses"
@@ -3138,7 +3322,8 @@
     },
     "limit": {
       "context": 1000000,
-      "output": 65536
+      "output": 65536,
+      "input": 1000000
     },
     "attachment": true,
     "modalities": {
@@ -3152,6 +3337,8 @@
     },
     "family": "minimax-m-flash",
     "release_date": "2026-10-19",
+    "temperature": true,
+    "zdr": true,
     "supported_endpoints": [
       "/chat/completions"
     ]
@@ -3176,7 +3363,8 @@
     },
     "limit": {
       "context": 1000000,
-      "output": 65536
+      "output": 65536,
+      "input": 1000000
     },
     "attachment": true,
     "modalities": {
@@ -3190,6 +3378,8 @@
     },
     "family": "minimax-m",
     "release_date": "2026-12-03",
+    "temperature": false,
+    "zdr": true,
     "supported_endpoints": [
       "/chat/completions"
     ]
@@ -3212,7 +3402,8 @@
     },
     "limit": {
       "context": 1048576,
-      "output": 65536
+      "output": 65536,
+      "input": 1048576
     },
     "attachment": true,
     "modalities": {
@@ -3226,6 +3417,9 @@
     },
     "family": "mistral-flash",
     "release_date": "2026-12-17",
+    "status": "beta",
+    "temperature": true,
+    "zdr": true,
     "supported_endpoints": [
       "/chat/completions"
     ]
@@ -3248,7 +3442,8 @@
     },
     "limit": {
       "context": 1048576,
-      "output": 65536
+      "output": 65536,
+      "input": 1048576
     },
     "attachment": true,
     "modalities": {
@@ -3262,6 +3457,9 @@
     },
     "family": "mistral-nano",
     "release_date": "2026-12-17",
+    "status": "beta",
+    "temperature": true,
+    "zdr": true,
     "supported_endpoints": [
       "/chat/completions"
     ]
@@ -3284,7 +3482,8 @@
     },
     "limit": {
       "context": 524288,
-      "output": 262144
+      "output": 262144,
+      "input": 524288
     },
     "attachment": true,
     "modalities": {
@@ -3298,6 +3497,8 @@
     },
     "family": "mistral-large",
     "release_date": "2026-10-05",
+    "temperature": true,
+    "zdr": true,
     "supported_endpoints": [
       "/chat/completions",
       "/responses"
@@ -3323,7 +3524,8 @@
     },
     "limit": {
       "context": 1048576,
-      "output": 65536
+      "output": 65536,
+      "input": 1048576
     },
     "attachment": true,
     "modalities": {
@@ -3337,6 +3539,8 @@
     },
     "family": "muse-ember",
     "release_date": "2026-11-09",
+    "temperature": true,
+    "zdr": true,
     "supported_endpoints": [
       "/chat/completions",
       "/responses"
@@ -3362,7 +3566,8 @@
     },
     "limit": {
       "context": 1048576,
-      "output": 65536
+      "output": 65536,
+      "input": 1048576
     },
     "attachment": true,
     "modalities": {
@@ -3376,6 +3581,8 @@
     },
     "family": "muse-ember",
     "release_date": "2026-12-08",
+    "temperature": true,
+    "zdr": true,
     "supported_endpoints": [
       "/chat/completions",
       "/responses"
@@ -3400,7 +3607,8 @@
     },
     "limit": {
       "context": 1048576,
-      "output": 65536
+      "output": 65536,
+      "input": 1000000
     },
     "attachment": true,
     "modalities": {
@@ -3414,6 +3622,8 @@
     },
     "family": "muse-spark",
     "release_date": "2026-04-08",
+    "temperature": true,
+    "zdr": true,
     "supported_endpoints": [
       "/chat/completions",
       "/responses"
@@ -3438,7 +3648,8 @@
     },
     "limit": {
       "context": 1048576,
-      "output": 65536
+      "output": 65536,
+      "input": 1000000
     },
     "attachment": true,
     "modalities": {
@@ -3452,6 +3663,8 @@
     },
     "family": "muse-spark",
     "release_date": "2026-08-05",
+    "temperature": true,
+    "zdr": true,
     "supported_endpoints": [
       "/chat/completions",
       "/responses"
@@ -3477,7 +3690,8 @@
     },
     "limit": {
       "context": 1048576,
-      "output": 65536
+      "output": 65536,
+      "input": 1048576
     },
     "attachment": true,
     "modalities": {
@@ -3491,6 +3705,8 @@
     },
     "family": "muse-spark",
     "release_date": "2026-09-02",
+    "temperature": true,
+    "zdr": true,
     "supported_endpoints": [
       "/chat/completions",
       "/responses"
@@ -3514,7 +3730,8 @@
     },
     "limit": {
       "context": 1048576,
-      "output": 65536
+      "output": 65536,
+      "input": 1048576
     },
     "attachment": true,
     "modalities": {
@@ -3528,6 +3745,8 @@
     },
     "family": "muse-spark",
     "release_date": "2026-10-15",
+    "temperature": true,
+    "zdr": true,
     "supported_endpoints": [
       "/chat/completions",
       "/responses"
@@ -3566,6 +3785,8 @@
     },
     "family": "muse-wonder",
     "release_date": "2026-10-12",
+    "temperature": true,
+    "zdr": true,
     "supported_endpoints": [
       "/chat/completions",
       "/responses"
@@ -3584,7 +3805,8 @@
     },
     "limit": {
       "context": 1000000,
-      "output": 65536
+      "output": 65536,
+      "input": 512288
     },
     "attachment": false,
     "modalities": {
@@ -3597,6 +3819,8 @@
     },
     "family": "nemotron-ultra",
     "release_date": "2026-06-04",
+    "temperature": true,
+    "zdr": true,
     "supported_endpoints": [
       "/chat/completions",
       "/responses"
@@ -3620,7 +3844,8 @@
     },
     "limit": {
       "context": 262144,
-      "output": 65536
+      "output": 65536,
+      "input": 262144
     },
     "attachment": true,
     "modalities": {
@@ -3634,6 +3859,8 @@
     },
     "family": "nemotron-super",
     "release_date": "2026-10-15",
+    "temperature": true,
+    "zdr": true,
     "supported_endpoints": [
       "/chat/completions",
       "/responses"
@@ -3666,6 +3893,8 @@
     },
     "family": "ornith",
     "release_date": "2026-10-20",
+    "temperature": true,
+    "zdr": true,
     "supported_endpoints": [
       "/chat/completions"
     ]
@@ -3697,6 +3926,8 @@
     },
     "family": "qwen-max",
     "release_date": "2026-04-20",
+    "temperature": true,
+    "zdr": true,
     "supported_endpoints": [
       "/chat/completions",
       "/responses"
@@ -3726,7 +3957,8 @@
     },
     "limit": {
       "context": 200000,
-      "output": 131072
+      "output": 131072,
+      "input": 200000
     },
     "attachment": true,
     "modalities": {
@@ -3740,6 +3972,8 @@
     },
     "family": "qwen-plus",
     "release_date": "2026-04-02",
+    "temperature": true,
+    "zdr": true,
     "supported_endpoints": [
       "/chat/completions",
       "/responses"
@@ -3796,6 +4030,8 @@
     },
     "family": "qwen-flash",
     "release_date": "2026-07-15",
+    "temperature": true,
+    "zdr": true,
     "supported_endpoints": [
       "/chat/completions",
       "/responses"
@@ -3828,6 +4064,8 @@
     },
     "family": "qwen-max",
     "release_date": "2026-05-21",
+    "temperature": true,
+    "zdr": true,
     "supported_endpoints": [
       "/chat/completions",
       "/responses"
@@ -3873,6 +4111,8 @@
     },
     "family": "qwen-plus",
     "release_date": "2026-06-02",
+    "temperature": true,
+    "zdr": true,
     "supported_endpoints": [
       "/chat/completions",
       "/responses"
@@ -3910,6 +4150,8 @@
     },
     "family": "qwen",
     "release_date": "2026-08-14",
+    "temperature": true,
+    "zdr": true,
     "supported_endpoints": [
       "/chat/completions",
       "/responses"
@@ -3947,6 +4189,8 @@
     },
     "family": "qwen-flash",
     "release_date": "2026-08-26",
+    "temperature": true,
+    "zdr": true,
     "supported_endpoints": [
       "/chat/completions"
     ]
@@ -3984,6 +4228,8 @@
     },
     "family": "qwen-max",
     "release_date": "2026-08-03",
+    "temperature": true,
+    "zdr": true,
     "supported_endpoints": [
       "/chat/completions",
       "/responses"
@@ -4021,6 +4267,8 @@
     },
     "family": "qwen-max",
     "release_date": "2026-09-02",
+    "temperature": true,
+    "zdr": false,
     "supported_endpoints": [
       "/chat/completions"
     ]
@@ -4044,7 +4292,8 @@
     },
     "limit": {
       "context": 1000000,
-      "output": 131072
+      "output": 131072,
+      "input": 1000000
     },
     "attachment": true,
     "modalities": {
@@ -4058,6 +4307,8 @@
     },
     "family": "qwen-max",
     "release_date": "2026-09-23",
+    "temperature": true,
+    "zdr": true,
     "supported_endpoints": [
       "/chat/completions",
       "/responses"
@@ -4081,7 +4332,8 @@
     },
     "limit": {
       "context": 1000000,
-      "output": 131072
+      "output": 131072,
+      "input": 991808
     },
     "attachment": true,
     "modalities": {
@@ -4095,6 +4347,8 @@
     },
     "family": "qwen-omni-flash",
     "release_date": "2026-09-17",
+    "temperature": true,
+    "zdr": true,
     "supported_endpoints": [
       "/chat/completions",
       "/responses"
@@ -4134,6 +4388,8 @@
     },
     "family": "qwen-max",
     "release_date": "2026-11-16",
+    "temperature": true,
+    "zdr": true,
     "supported_endpoints": [
       "/chat/completions",
       "/responses"
@@ -4166,6 +4422,8 @@
     },
     "family": "step-flash",
     "release_date": "2026-01-29",
+    "temperature": true,
+    "zdr": true,
     "supported_endpoints": [
       "/chat/completions",
       "/responses"
@@ -4199,6 +4457,8 @@
     },
     "family": "step-flash",
     "release_date": "2026-05-29",
+    "temperature": true,
+    "zdr": false,
     "supported_endpoints": [
       "/chat/completions",
       "/responses"
@@ -4239,6 +4499,8 @@
     },
     "family": "step",
     "release_date": "2026-12-01",
+    "temperature": true,
+    "zdr": false,
     "supported_endpoints": [
       "/chat/completions"
     ]
@@ -4275,6 +4537,9 @@
     },
     "family": "subq-savant",
     "release_date": "2026-12-02",
+    "status": "beta",
+    "temperature": false,
+    "zdr": true,
     "supported_endpoints": [
       "/chat/completions",
       "/responses"
@@ -4307,6 +4572,8 @@
     },
     "family": "hy",
     "release_date": "2026-07-06",
+    "temperature": true,
+    "zdr": true,
     "supported_endpoints": [
       "/chat/completions",
       "/responses"
@@ -4345,6 +4612,8 @@
     },
     "family": "hy",
     "release_date": "2026-11-04",
+    "temperature": true,
+    "zdr": true,
     "supported_endpoints": [
       "/chat/completions"
     ]
@@ -4381,6 +4650,8 @@
     },
     "family": "hy-flash",
     "release_date": "2026-11-16",
+    "temperature": true,
+    "zdr": true,
     "supported_endpoints": [
       "/chat/completions"
     ]
@@ -4417,6 +4688,8 @@
     },
     "family": "hy",
     "release_date": "2026-08-28",
+    "temperature": true,
+    "zdr": true,
     "supported_endpoints": [
       "/chat/completions"
     ]

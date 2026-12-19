@@ -50,7 +50,7 @@ Degraded reporting is internal: `startup.json` carries `degraded` and `degradedR
 
 ## Reasoning metadata
 
-- When the bundled entry declares `reasoningEfforts`, V2 `toV2Model()` emits `variants: [{ id, settings: { reasoningEffort } }]`.
+- When the bundled entry declares `reasoningEfforts`, V2 `toV2Model()` emits variants with route-aware settings: Chat `{ reasoningEffort }`, Anthropic Messages `{ thinking, effort }` (or disabled for off/none), and Responses `{ reasoningEffort, reasoningSummary: "auto", include: ["reasoning.encrypted_content"] }`.
 - Reasoning trace rendering is transport/OpenCode-dependent; there is no stream adapter and no `reasoningTraceMode` reporting.
 
 ## Startup behavior

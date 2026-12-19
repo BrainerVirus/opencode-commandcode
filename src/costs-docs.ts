@@ -397,7 +397,21 @@ export function applyOfficialPricing(
     if (!row) continue;
     const { base, tiers } = officialCost(row);
     model.cost = { ...base, ...(tiers.length ? { tiers } : {}) };
-    if (row.contextWindow !== undefined) model.limit.context = row.contextWindow;
+    if (row.contextWindow !== undefined) {
+      model.limit.context = row.contextWindow;
+      if (model.limit.output > model.limit.context) model.limit.output = model.limit.context;
+    }
+    if (row.caps) {
+      model.attachment = row.caps.vision;
+      model.modalities = {
+        input: row.caps.vision ? ["text", "image"] : ["text"],
+        output: [...(model.modalities?.output ?? ["text"])],
+      };
+      model.reasoning = row.caps.reasoning;
+      if (!row.caps.reasoning) delete model.reasoningEfforts;
+    }
+    if (row.deprecated) model.status = "deprecated";
+    else if (model.status === "deprecated") delete model.status;
     filledIds?.add(model.id);
     filled++;
   }

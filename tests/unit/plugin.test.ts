@@ -142,19 +142,32 @@ test("V2 setup does not write to stdout or stderr by default", async () => {
   }
 });
 
-test("V2 setup attaches reasoning effort variants when available", async () => {
+test("V2 setup attaches route-aware reasoning effort variants when available", async () => {
   const { ctx, captured } = makeSetupCtx();
   await plugin.setup(ctx);
   const models = captured.added.models as Array<{
-    variants?: Array<{ id: string; settings: { reasoningEffort?: string } }>;
+    package?: string;
+    variants?: Array<{ id: string; settings: Record<string, unknown> }>;
   }>;
   const withVariants = models.filter(
     (model) => Array.isArray(model.variants) && model.variants.length > 0,
   );
   expect(withVariants.length).toBeGreaterThan(0);
-  const variant = withVariants[0].variants![0];
-  expect(typeof variant.id).toBe("string");
-  expect(variant.settings.reasoningEffort).toBe(variant.id);
+  for (const model of withVariants) {
+    const variant = model.variants![0];
+    expect(typeof variant.id).toBe("string");
+    if (model.package === "@opencode/ai/providers/anthropic") {
+      expect(variant.settings).toHaveProperty("thinking");
+      if (variant.id !== "off" && variant.id !== "none") {
+        expect(variant.settings.effort).toBe(variant.id);
+      }
+    } else if (model.package === "@opencode/ai/providers/openai/responses") {
+      expect(variant.settings.reasoningEffort).toBe(variant.id);
+      expect(variant.settings.reasoningSummary).toBe("auto");
+    } else {
+      expect(variant.settings.reasoningEffort).toBe(variant.id);
+    }
+  }
 });
 
 test("CA-04: registers an empty model list when bundled and cache miss", async () => {
@@ -168,7 +181,7 @@ test("CA-04: registers an empty model list when bundled and cache miss", async (
 
     expect(captured.added.info.id).toBe("commandcode");
     expect(captured.added.info.name).toBe("Command Code");
-    expect(captured.added.info.env).toEqual(["COMMANDCODE_API_KEY"]);
+    expect(captured.added.info.env).toBeUndefined();
     expect(captured.added.info.settings.baseURL).toBe("https://api.commandcode.ai/provider/v1");
     expect(captured.added.models).toEqual([]);
 

@@ -41,7 +41,9 @@ export const ModelEntrySchema = z.strictObject({
   family: z.string().min(1).optional(),
   supported_endpoints: z.array(z.string().min(1)).optional(),
   release_date: z.iso.date().optional(),
-  status: z.enum(["active", "beta", "deprecated"]).optional(),
+  status: z.enum(["alpha", "active", "beta", "deprecated"]).optional(),
+  temperature: z.boolean().optional(),
+  zdr: z.boolean().optional(),
   attachment: z.boolean().optional(),
   modalities: z
     .strictObject({
@@ -136,18 +138,51 @@ export const AvailabilityPayloadSchema = z
     }
   });
 
+/** One visible/hidden model object from `GET /provider/v1/models?view=client`. */
+export const ClientCatalogModelSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1).optional().catch(undefined),
+  hidden: z.boolean().optional().catch(undefined),
+  zdr: z.boolean().optional().catch(undefined),
+  inputModalities: z.array(z.string().min(1)).optional().catch(undefined),
+  reasoningEfforts: z.array(z.string().min(1)).nullable().optional().catch(undefined),
+  maxOutputTokens: z.number().int().positive().nullable().optional().catch(undefined),
+  context_length: z.number().int().positive().optional().catch(undefined),
+});
+
+/**
+ * Rich client catalog (`GET /provider/v1/models?view=client`). Kept lenient
+ * about extra fields and per-field invalid values; a payload needs schema v1
+ * and at least one model with unique ids to be usable for enrichment.
+ */
+export const ClientCatalogPayloadSchema = z
+  .object({
+    schemaVersion: z.literal(1),
+    data: z.array(ClientCatalogModelSchema).min(1),
+  })
+  .superRefine((payload, ctx) => {
+    const seen = new Set<string>();
+    for (const model of payload.data) {
+      if (seen.has(model.id)) {
+        ctx.addIssue({ code: "custom", message: `duplicate client catalog id: ${model.id}` });
+        return;
+      }
+      seen.add(model.id);
+    }
+  });
+
 /**
  * Plugin file config (`~/.config/opencode/opencode-commandcode.json`).
  * Deliberately lenient: user config files may carry extra keys, so unknown
  * keys are stripped, and an invalid field falls back on its own without
  * discarding the valid ones. `zdr` and `sessionIdHeader` fail safe instead: a
  * present but invalid value (e.g. the string "true" or "false") keeps their
- * provider-compliance default on rather than silently disabling it.
+ * user-safe default on rather than silently disabling it.
  */
 export const PluginFileConfigSchema = z.object({
   disableModelSync: z.boolean().optional().default(false).catch(false),
   commandCodePackagePath: z.string().optional().default("").catch(""),
   debugStartupLogs: z.boolean().optional().default(false).catch(false),
-  zdr: z.boolean().optional().default(false).catch(true),
+  zdr: z.boolean().optional().default(true).catch(true),
   sessionIdHeader: z.boolean().optional().default(true).catch(true),
 });
