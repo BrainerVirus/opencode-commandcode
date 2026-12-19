@@ -182,6 +182,23 @@ describe("buildSyncArtifacts", () => {
     expect(ManifestSchema.safeParse(artifacts.manifest).success).toBe(true);
   });
 
+  test("dated snapshot aliases are listed in review only when retained", () => {
+    const ids = Array.from({ length: 20 }, (_, i) => `keep-${i}`);
+    const artifacts = buildSyncArtifacts({
+      ...base,
+      candidates: [...ids, "vendor/rolling", "vendor/dropped"].map(candidate),
+      availabilityModels: [...ids, "vendor/rolling", "app-only"].map((id) => ({ id })),
+      datedSnapshots: [
+        { id: "vendor/rolling", officialRowId: "rolling-1214", name: "Rolling 1214" },
+        { id: "vendor/dropped", officialRowId: "dropped-1214", name: "Dropped 1214" },
+      ],
+    });
+    expect(artifacts.manifest.review?.datedSnapshots).toEqual([
+      { id: "vendor/rolling", officialRowId: "rolling-1214", name: "Rolling 1214" },
+    ]);
+    expect(ManifestSchema.safeParse(artifacts.manifest).success).toBe(true);
+  });
+
   test("sync carries advertised endpoint changes and preserves known endpoints on partial responses", () => {
     const candidates = [
       candidate("changed"),

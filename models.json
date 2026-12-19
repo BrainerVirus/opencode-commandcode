@@ -1272,7 +1272,7 @@
   },
   {
     "id": "deepseek/deepseek-v4.1-flash",
-    "name": "DeepSeek V4.1 Flash (latest)",
+    "name": "DeepSeek V4.1 Flash 1214",
     "tier": "open-source",
     "reasoning": true,
     "reasoningEfforts": [
@@ -1302,7 +1302,7 @@
       ]
     },
     "family": "deepseek-flash",
-    "release_date": "2026-09-10",
+    "release_date": "2026-12-14",
     "supported_endpoints": [
       "/chat/completions",
       "/responses",

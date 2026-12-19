@@ -171,6 +171,38 @@ describe("applyModelsDevMetadata", () => {
     expect(entry.limit).toEqual({ context: 400000, input: expected, output: 65536 });
   });
 
+  test("uses a dated snapshot row for metadata of a rolling alias", () => {
+    const rows = parseModelsDev(
+      JSON.stringify({
+        provider: {
+          models: {
+            "deepseek-v4.1-flash": {
+              id: "deepseek-v4.1-flash",
+              name: "DeepSeek V4.1 Flash (latest)",
+              family: "deepseek-flash",
+              release_date: "2026-09-10",
+            },
+            "deepseek-v4.1-flash-1214": {
+              id: "deepseek-v4.1-flash-1214",
+              name: "DeepSeek V4.1 Flash 1214",
+              family: "deepseek-flash",
+              release_date: "2026-12-14",
+            },
+          },
+        },
+      }),
+    );
+    const entry = model({
+      id: "deepseek/deepseek-v4.1-flash",
+      name: "DeepSeek V4.1 Flash 1214",
+      release_date: "2026-09-10",
+    });
+    const snapshotIds = new Map([["deepseek/deepseek-v4.1-flash", "deepseek-v4.1-flash-1214"]]);
+    expect(applyModelsDevMetadata([entry], rows, snapshotIds)).toBe(1);
+    expect(entry.release_date).toBe("2026-12-14");
+    expect(entry.family).toBe("deepseek-flash");
+  });
+
   test("applies present fields and preserves known values missing from a partial response", () => {
     const rows = parseModelsDev(
       JSON.stringify({

@@ -2,6 +2,7 @@ import { expect, test, describe } from "bun:test";
 import { readFileSync } from "fs";
 import { join } from "path";
 import {
+  applyDatedSnapshots,
   applyDocCosts,
   applyOfficialPricing,
   matchOfficialRows,
@@ -10,7 +11,9 @@ import {
   parseMoneyCell,
   parseOfficialPricingRows,
   parseTierBoundary,
+  resolveDatedSnapshots,
   synthesizeApiOnlyEntries,
+  type OfficialModelRow,
 } from "@/src/costs-docs.ts";
 import { parseAvailabilityModels, type ModelEntry } from "@/src/catalog.ts";
 
@@ -251,6 +254,104 @@ describe("applyOfficialPricing", () => {
     const model = entry("unlisted/model");
     expect(applyOfficialPricing([model], new Map())).toBe(0);
     expect(model.cost).toEqual({ input: 0.5, output: 2 });
+  });
+});
+
+describe("dated snapshot aliases", () => {
+  const officialRow = (
+    id: string,
+    name: string,
+    overrides: Partial<OfficialModelRow> = {},
+  ): OfficialModelRow => ({
+    id,
+    name,
+    free: false,
+    deprecated: false,
+    contextWindow: 1000000,
+    caps: { text: true, vision: true, reasoning: true },
+    tiers: [{ rates: { input: 0.15, output: 0.6, cache_read: 0.003 } }],
+    ...overrides,
+  });
+  const rolling = () => ({
+    base: officialRow("deepseek-v4.1-flash", "DeepSeek V4.1 Flash (latest)"),
+    dated: officialRow("deepseek-v4.1-flash-1214", "DeepSeek V4.1 Flash 1214"),
+    live: [{ id: "deepseek/deepseek-v4.1-flash", name: "DeepSeek V4.1 Flash (latest)" }],
+  });
+
+  test("Given a priced matching dated row, When resolved, Then the rolling wire id gets a dated display alias", () => {
+    const { base, dated, live } = rolling();
+    const rows = [base, dated];
+    const matches = matchOfficialRows(live, rows);
+    expect(matches.get(live[0].id)?.id).toBe("deepseek-v4.1-flash");
+    const aliases = resolveDatedSnapshots(live, rows, matches);
+    const alias = {
+      id: "deepseek/deepseek-v4.1-flash",
+      officialRowId: "deepseek-v4.1-flash-1214",
+      name: "DeepSeek V4.1 Flash 1214",
+    };
+    expect(aliases.get(live[0].id)).toEqual(alias);
+
+    const entries: ModelEntry[] = [
+      entry("deepseek/deepseek-v4.1-flash", { name: "DeepSeek V4.1 Flash (latest)" }),
+    ];
+    expect(applyDatedSnapshots(entries, aliases)).toEqual([alias]);
+    expect(entries[0].id).toBe("deepseek/deepseek-v4.1-flash");
+    expect(entries[0].name).toBe("DeepSeek V4.1 Flash 1214");
+  });
+
+  test.each([
+    [
+      "mismatched rates",
+      (r: OfficialModelRow) => ({ ...r, tiers: [{ rates: { input: 0.2, output: 0.6 } }] }),
+    ],
+    ["mismatched context", (r: OfficialModelRow) => ({ ...r, contextWindow: 200000 })],
+    [
+      "mismatched caps",
+      (r: OfficialModelRow) => ({ ...r, caps: { text: true, vision: false, reasoning: true } }),
+    ],
+    ["deprecated dated row", (r: OfficialModelRow) => ({ ...r, deprecated: true })],
+    ["non-date suffix", (r: OfficialModelRow) => ({ ...r, id: "deepseek-v4.1-flash-beta" })],
+  ])("Given a dated row with %s, When resolved, Then no alias is emitted", (_label, mutate) => {
+    const { base, dated, live } = rolling();
+    const rows = [base, mutate(dated)];
+    expect(resolveDatedSnapshots(live, rows, matchOfficialRows(live, rows)).size).toBe(0);
+  });
+
+  test("skips ambiguous duplicate dated rows and rows already matched to another live model", () => {
+    const { base, dated, live } = rolling();
+    const older = officialRow("deepseek-v4.1-flash-1017", "DeepSeek V4.1 Flash 1017");
+    const duplicateRows = [base, older, dated];
+    expect(
+      resolveDatedSnapshots(live, duplicateRows, matchOfficialRows(live, duplicateRows)).size,
+    ).toBe(0);
+
+    const datedLive = [
+      ...live,
+      { id: "deepseek/deepseek-v4.1-flash-1214", name: "DeepSeek V4.1 Flash 1214" },
+    ];
+    const matchedRows = [base, dated];
+    expect(
+      resolveDatedSnapshots(datedLive, matchedRows, matchOfficialRows(datedLive, matchedRows)).size,
+    ).toBe(0);
+  });
+
+  test("requires a rolling (latest) base row and entry", () => {
+    const { dated, live } = rolling();
+    const stableBase = officialRow("deepseek-v4.1-flash", "DeepSeek V4.1 Flash");
+    const stableRows = [stableBase, dated];
+    expect(resolveDatedSnapshots(live, stableRows, matchOfficialRows(live, stableRows)).size).toBe(
+      0,
+    );
+
+    const entries = [entry("deepseek/deepseek-v4.1-flash", { name: "DeepSeek V4.1 Flash" })];
+    const aliases = new Map([
+      [
+        "deepseek/deepseek-v4.1-flash",
+        { id: "deepseek/deepseek-v4.1-flash", officialRowId: dated.id, name: dated.name },
+      ],
+    ]);
+    expect(applyDatedSnapshots(entries, aliases)).toEqual([]);
+    expect(entries[0].name).toBe("DeepSeek V4.1 Flash");
   });
 });
 

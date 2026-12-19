@@ -27,6 +27,7 @@ import {
 import { ModelEntrySchema } from "@/src/schemas.js";
 import {
   OFFICIAL_PRICING_URL,
+  applyDatedSnapshots,
   applyDocCosts,
   applyOfficialPricing,
   fetchOfficialModelsMarkdown,
@@ -34,7 +35,9 @@ import {
   matchOfficialRows,
   parseModelsTable,
   parseOfficialPricingRows,
+  resolveDatedSnapshots,
   synthesizeApiOnlyEntries,
+  type DatedSnapshotAlias,
   type OfficialModelRow,
 } from "@/src/costs-docs.js";
 import {
@@ -113,6 +116,7 @@ export function buildSyncArtifacts(input: {
   thirdPartyIds: Set<string>;
   freeIds: Set<string>;
   apiOnlyIds?: Set<string>;
+  datedSnapshots?: DatedSnapshotAlias[];
   generatedAt: string;
 }): SyncArtifacts {
   const { retained, unavailable } = filterCatalogByAvailability(
@@ -174,6 +178,15 @@ export function buildSyncArtifacts(input: {
     manifest.review = {
       ...(manifest.review ?? { thirdParty: [], free: [], unmatched: [] }),
       apiOnly,
+    };
+  }
+  const datedSnapshots = [...(input.datedSnapshots ?? [])]
+    .filter((alias) => retainedIds.has(alias.id))
+    .sort((a, b) => a.id.localeCompare(b.id));
+  if (datedSnapshots.length > 0) {
+    manifest.review = {
+      ...(manifest.review ?? { thirdParty: [], free: [], unmatched: [] }),
+      datedSnapshots,
     };
   }
   if (
@@ -372,6 +385,17 @@ async function syncCatalog(
       (synthesized.skipped.length ? ` (skipped ${synthesized.skipped.join(", ")})` : ""),
   );
   const entries = sortModelEntries([...prefiltered.retained, ...synthesized.entries]);
+  const datedAliases = resolveDatedSnapshots(vendorModels, officialRows, officialMatches);
+  const appliedDatedSnapshots = applyDatedSnapshots(entries, datedAliases);
+  console.log(
+    `  Applied dated snapshot labels to ${appliedDatedSnapshots.length} rolling models` +
+      (appliedDatedSnapshots.length
+        ? ` (${appliedDatedSnapshots.map((alias) => `${alias.id} -> ${alias.officialRowId}`).join(", ")})`
+        : ""),
+  );
+  const snapshotIds = new Map(
+    appliedDatedSnapshots.map((alias) => [alias.id, alias.officialRowId] as const),
+  );
 
   const bundleCliIds = bundleSource ? cliCostIds(bundleSource) : new Set<string>();
   const cliIds = new Set([...bundleCliIds].filter((id) => !apiOnlyIds.has(id)));
@@ -416,7 +440,7 @@ async function syncCatalog(
   }
   const modalityFilled = applyModelsDevModalities(entries, modelsDevRows);
   console.log(`  Applied models.dev modalities to ${modalityFilled} models`);
-  const metadataFilled = applyModelsDevMetadata(entries, modelsDevRows);
+  const metadataFilled = applyModelsDevMetadata(entries, modelsDevRows, snapshotIds);
   console.log(`  Applied models.dev metadata to ${metadataFilled} models`);
   const tierFilled = applyModelsDevCostTiers(
     entries.filter((e) => !officialIds.has(e.id)),
@@ -447,6 +471,7 @@ async function syncCatalog(
     thirdPartyIds,
     freeIds,
     apiOnlyIds,
+    datedSnapshots: appliedDatedSnapshots,
     generatedAt: new Date().toISOString(),
   });
 

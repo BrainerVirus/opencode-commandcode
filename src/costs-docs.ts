@@ -404,6 +404,87 @@ export function applyOfficialPricing(
   return filled;
 }
 
+export type DatedSnapshotAlias = {
+  id: string;
+  officialRowId: string;
+  name: string;
+};
+
+const LATEST_ROW_NAME = /\(latest\)\s*$/i;
+const DATED_SNAPSHOT_SUFFIX = /^-(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])$/;
+
+function sameCaps(a: OfficialModelRow, b: OfficialModelRow): boolean {
+  const keys = ["text", "vision", "reasoning"] as const;
+  return keys.every((key) => (a.caps?.[key] ?? false) === (b.caps?.[key] ?? false));
+}
+
+function sameOfficialPricing(a: OfficialModelRow, b: OfficialModelRow): boolean {
+  const ca = officialCost(a);
+  const cb = officialCost(b);
+  if (!sameRates(ca.base, cb.base) || ca.tiers.length !== cb.tiers.length) return false;
+  return ca.tiers.every((tier, index) => {
+    const other = cb.tiers[index]!;
+    return (
+      tier.tier.type === other.tier.type &&
+      tier.tier.size === other.tier.size &&
+      sameRates(tier, other)
+    );
+  });
+}
+
+/**
+ * Resolve display-only dated snapshot aliases for rolling `(latest)` models.
+ * Command Code can expose one callable wire id while the official pricing page
+ * carries both `<base>` ("... (latest)") and `<base>-MMDD` rows. A dated row is
+ * accepted only when it is active, unique, unmatched to another live model, and
+ * prices/context/caps match the rolling row; the wire id never changes.
+ */
+export function resolveDatedSnapshots(
+  liveModels: Array<{ id: string; name?: string }>,
+  rows: OfficialModelRow[],
+  matches: ReadonlyMap<string, OfficialModelRow>,
+): Map<string, DatedSnapshotAlias> {
+  const aliases = new Map<string, DatedSnapshotAlias>();
+  const usedRows = new Set(matches.values());
+  const liveById = new Map(liveModels.map((model) => [model.id, model] as const));
+
+  for (const [wireId, baseRow] of matches) {
+    const live = liveById.get(wireId);
+    if (!live || !LATEST_ROW_NAME.test(baseRow.name)) continue;
+    if (live.name !== undefined && !LATEST_ROW_NAME.test(live.name)) continue;
+
+    const candidates = rows.filter((row) => {
+      if (row.id === baseRow.id || usedRows.has(row) || row.deprecated) return false;
+      if (!row.id.startsWith(baseRow.id)) return false;
+      const suffix = row.id.slice(baseRow.id.length);
+      return DATED_SNAPSHOT_SUFFIX.test(suffix);
+    });
+    if (candidates.length !== 1) continue;
+    const dated = candidates[0]!;
+    if (dated.free !== baseRow.free) continue;
+    if (!sameOfficialPricing(baseRow, dated)) continue;
+    if (baseRow.contextWindow !== dated.contextWindow) continue;
+    if (!sameCaps(baseRow, dated)) continue;
+    aliases.set(wireId, { id: wireId, officialRowId: dated.id, name: dated.name });
+  }
+  return aliases;
+}
+
+/** Apply dated snapshot display names to rolling `(latest)` catalog entries. */
+export function applyDatedSnapshots(
+  entries: ModelEntry[],
+  aliases: ReadonlyMap<string, DatedSnapshotAlias>,
+): DatedSnapshotAlias[] {
+  const applied: DatedSnapshotAlias[] = [];
+  for (const entry of entries) {
+    const alias = aliases.get(entry.id);
+    if (!alias || !LATEST_ROW_NAME.test(entry.name)) continue;
+    entry.name = alias.name;
+    applied.push(alias);
+  }
+  return applied;
+}
+
 /** Default output cap for synthesized rows, matching the CLI catalog default. */
 const SYNTHESIZED_OUTPUT_LIMIT = 65536;
 

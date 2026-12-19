@@ -179,6 +179,18 @@ function findRow(model: ModelEntry, index: ReturnType<typeof indexRows>): Models
   );
 }
 
+function findSnapshotRow(
+  snapshotId: string,
+  index: ReturnType<typeof indexRows>,
+): ModelsDevRow | undefined {
+  const key = snapshotId.toLowerCase();
+  return (
+    index.bySegment.get(lastSegment(snapshotId).toLowerCase()) ??
+    index.byId.get(key) ??
+    index.byName.get(key)
+  );
+}
+
 export function applyFreeCosts(
   models: ModelEntry[],
   skipIds: Set<string>,
@@ -214,11 +226,17 @@ export function applyModelsDevModalities(models: ModelEntry[], rows: ModelsDevRo
   return filled;
 }
 
-export function applyModelsDevMetadata(models: ModelEntry[], rows: ModelsDevRow[]): number {
+export function applyModelsDevMetadata(
+  models: ModelEntry[],
+  rows: ModelsDevRow[],
+  snapshotIds?: ReadonlyMap<string, string>,
+): number {
   const index = indexRows(rows);
   let filled = 0;
   for (const model of models) {
-    const row = findRow(model, index);
+    const snapshotId = snapshotIds?.get(model.id);
+    const row =
+      (snapshotId ? findSnapshotRow(snapshotId, index) : undefined) ?? findRow(model, index);
     if (!row) continue;
     let changed = false;
     if (row.family !== undefined) {
