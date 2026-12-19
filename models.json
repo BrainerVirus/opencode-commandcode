@@ -473,38 +473,6 @@
     ]
   },
   {
-    "id": "google/gemini-helium",
-    "name": "Gemini Helium",
-    "tier": "premium",
-    "reasoning": true,
-    "tool_call": true,
-    "cost": {
-      "input": 1.5,
-      "output": 7.5,
-      "cache_read": 0.075
-    },
-    "limit": {
-      "context": 1000000,
-      "output": 65536
-    },
-    "supported_endpoints": [
-      "/chat/completions",
-      "/responses"
-    ],
-    "attachment": true,
-    "modalities": {
-      "input": [
-        "text",
-        "image"
-      ],
-      "output": [
-        "text"
-      ]
-    },
-    "family": "gemini",
-    "release_date": "2026-12-18"
-  },
-  {
     "id": "gpt-5.3-codex",
     "name": "GPT-5.3 Codex",
     "tier": "premium",
@@ -1850,6 +1818,44 @@
     },
     "family": "gemini",
     "release_date": "2026-11-18",
+    "supported_endpoints": [
+      "/chat/completions",
+      "/responses"
+    ]
+  },
+  {
+    "id": "google/gemini-helium",
+    "name": "Gemini Helium",
+    "tier": "open-source",
+    "reasoning": true,
+    "reasoningEfforts": [
+      "low",
+      "medium",
+      "high",
+      "xhigh"
+    ],
+    "tool_call": true,
+    "cost": {
+      "input": 1.5,
+      "output": 7.5,
+      "cache_read": 0.075
+    },
+    "limit": {
+      "context": 1000000,
+      "output": 65536
+    },
+    "attachment": true,
+    "modalities": {
+      "input": [
+        "text",
+        "image"
+      ],
+      "output": [
+        "text"
+      ]
+    },
+    "family": "gemini",
+    "release_date": "2026-12-18",
     "supported_endpoints": [
       "/chat/completions",
       "/responses"
