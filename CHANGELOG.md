@@ -12,7 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Route-aware reasoning variants: Chat uses `reasoningEffort`, Claude Messages uses `thinking` + `effort`, and Responses adds `reasoningSummary: "auto"` + encrypted reasoning include.
 - Map `capabilities.temperature` from models.dev so OpenCode drops unsupported sampling temperature; widen status for `alpha`.
 - Accept `CMD_API_KEY` alongside `COMMANDCODE_API_KEY` for auto-connect, and read plugin options from OpenCode object-form plugin options (`ctx.options`) with file/env fallback.
-- Use sync-time `GET /provider/v1/models?view=client` enrichment for per-model ZDR eligibility, input modalities (text/image only), reasoning efforts, and output limits; hide `zdr: false` models when ZDR routing is active unless explicitly overridden.
+- Use sync-time `GET /provider/v1/models?view=client` enrichment for per-model ZDR eligibility, input modalities (text/image only), reasoning efforts, and output limits.
+- Enable ZDR by default for ZDR-capable models (provider `x-cmd-zdr: 1` with per-model `x-cmd-zdr: 0` overrides on `zdr: false` models so they remain visible and non-ZDR); `zdr: false` plus unset `CMD_ZDR` disables it.
 - Set provider compatibility `supportsPromptCacheKey: false` by default (preserving explicit user overrides) so Responses does not send undocumented `prompt_cache_key`.
 - Label the plugin integration as "Command Code" and document OpenCode config overrides and Provider API constraints.
 

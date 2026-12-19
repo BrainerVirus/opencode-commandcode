@@ -31,7 +31,7 @@ This package is based on **[FanFan4204/opencode-commandcode-provider](https://gi
 - Quiet OpenCode startup (diagnostics go to `startup.json`, not stdout).
 - Free models show `(Free)` after their display name when all catalog prices are zero. Model IDs and routing stay unchanged; this is a name suffix, not a native desktop badge. Names that already end in `Free` or `(Free)` keep their existing label.
 - Session affinity on every Provider API request: the plugin registers a V2 `model.request` hook for `commandcode` that sends `CommandCode-Session-Id` using OpenCode's stable session affinity (required by Command Code from 2026-12-23).
-- Zero data retention on request: `CMD_ZDR=1` or `zdr: true` in the plugin config adds `x-cmd-zdr: 1` to every Command Code Provider API (`/provider/v1/*`) request and hides catalog models marked `zdr: false` unless you explicitly override with `x-cmd-zdr: 0`.
+- Zero data retention is **on by default for ZDR-capable models**: the provider carries `x-cmd-zdr: 1` and catalog models marked `zdr: false` receive a per-model `x-cmd-zdr: 0` override so they stay selectable without a guaranteed `422`. Set `zdr: false` (and unset `CMD_ZDR`) to disable ZDR entirely; `CMD_ZDR=1` still force-enables it.
 - Provider compatibility sets `supportsPromptCacheKey: false` by default so OpenAI Responses routes do not send the undocumented `prompt_cache_key` body field; an explicit user compatibility override still wins.
 - Plugin options can be supplied via OpenCode's object-form plugin config (`plugins: [{ package, options }]`) with per-user file/env fallback; `COMMANDCODE_API_KEY` and `CMD_API_KEY` are both accepted env names for auto-connect.
 
@@ -101,10 +101,10 @@ Plugin options can be supplied through OpenCode's object-form plugin config (`pl
 | `commandCodePackagePath` | `""` | Maintainer override: extract the catalog from a local `command-code` checkout instead of the bundle. Same as env `COMMANDCODE_PACKAGE_PATH`. |
 | `debugStartupLogs` | `false` | Also mirror the startup summary to stderr. Default is quiet (`startup.json` only). |
 | `disableModelSync` | `false` | Accepted for forward compatibility; currently has no effect. |
-| `zdr` | `false` | Send `x-cmd-zdr: 1` on every Provider API request (zero data retention) and hide models whose ZDR capability is `false`. Same as env `CMD_ZDR=1`. A present but invalid value (e.g. the string `"true"`) counts as on. |
+| `zdr` | `true` | Enable zero data retention on ZDR-capable models: send provider `x-cmd-zdr: 1` and give `zdr: false` models a per-model `x-cmd-zdr: 0` override. Set `false` and unset `CMD_ZDR` to disable; `CMD_ZDR=1` forces it on. A present but invalid value (e.g. the string `"false"`) counts as on. |
 | `sessionIdHeader` | `true` | Send `CommandCode-Session-Id` on every Provider API request using OpenCode's stable session affinity. Set `false` only when a proxy or transport already supplies the header; a present but invalid value fails safe to on. |
 
-Useful OpenCode config overrides layered after plugin defaults: `providers.commandcode.settings.{timeout,headerTimeout,chunkTimeout}`, per-model `variants`, `body`, `compatibility`, and `providers.commandcode.headers["x-cmd-zdr"] = "0"` to opt out of ZDR routing. To restore ZDR-filtered models safely, disable plugin ZDR (`zdr: false` and unset `CMD_ZDR`).
+Useful OpenCode config overrides layered after plugin defaults: `providers.commandcode.settings.{timeout,headerTimeout,chunkTimeout}`, per-model `variants`, `body`, `compatibility`, `headers`, and `providers.commandcode.headers["x-cmd-zdr"] = "0"` to opt out of ZDR routing.
 
 ## Session ID and prompt caching
 
@@ -129,25 +129,24 @@ provider's requirement. Command Code's API caches prompts automatically; the plu
 ## Zero data retention (ZDR)
 
 Command Code enforces [zero data retention](https://commandcode.ai/docs/provider#zero-data-retention-zdr) with the
-`x-cmd-zdr: 1` request header; the CLI exposes the same opt-in as `CMD_ZDR=1`. This plugin never invoked the CLI, so
-set either:
+`x-cmd-zdr: 1` request header; the CLI exposes the same opt-in as `CMD_ZDR=1`. The plugin enables ZDR by default for
+ZDR-capable models:
 
-- env `CMD_ZDR=1` (accepts `1`, `true`, `yes`, `on`; case-insensitive), or
-- `"zdr": true` in `~/.config/opencode/opencode-commandcode.json`.
+- provider requests carry `x-cmd-zdr: 1` (the plugin registers it on the `commandcode` provider);
+- catalog models whose client metadata says `zdr: false` (for example Claude Fable 5/5.1, 4 free SKUs, DeepSeek V4.1
+  Flash Fast, MiniMax M3, Qwen 3.8 Max 0902) receive a per-model `x-cmd-zdr: 0` override, so they remain fully selectable
+  and run non-ZDR instead of failing with `422 cmd_zdr_no_providers`;
+- to turn ZDR off entirely, set `"zdr": false` in `~/.config/opencode/opencode-commandcode.json` or plugin options and
+  ensure `CMD_ZDR` is not truthy; env `CMD_ZDR=1` (accepts `1`, `true`, `yes`, `on`; case-insensitive) still forces ZDR on.
 
-The plugin then adds the header to every Command Code Provider API (`/provider/v1/*`) request by registering it on the
-`commandcode` provider. A ZDR header you configure yourself (`providers.commandcode.headers`) wins over the plugin's value.
+A ZDR header you configure yourself (`providers.commandcode.headers` or per-model headers) wins over the plugin's value.
 Header names are matched case-insensitively, and the plugin collapses any spelling (`X-Cmd-Zdr`) into a single lowercase
 `x-cmd-zdr` key, so a request never carries two ZDR headers. Custom npm transports keep owning their options.
 
-Behavior to expect from the API: when set, requests route only through ZDR-capable upstreams, and a model without one
-**fails with `422 cmd_zdr_no_providers`** instead of falling back to a non-ZDR provider. Free models are not ZDR-routed;
-choose a model with ZDR coverage rather than relying on a `(Free)` SKU for ZDR. ZDR can change which upstream
+Behavior to expect from the API: when ZDR is set, requests route only through ZDR-capable upstreams, and a model without
+one **fails with `422 cmd_zdr_no_providers`** instead of falling back to a non-ZDR provider. ZDR can change which upstream
 serves a request, so it may cost more. The header is sent on the Chat Completions, Messages, and Responses routes alike;
-live verification so far covers Chat Completions only. When ZDR is active and no explicit `x-cmd-zdr: 0` header is
-configured, the plugin omits catalog models marked `zdr: false` (for example Claude Fable 5/5.1, 4 free SKUs, DeepSeek
-V4.1 Flash Fast, MiniMax M3, Qwen 3.8 Max 0902) from the registered provider so they cannot be selected into a guaranteed
-`422`; disable plugin ZDR (`zdr: false` and unset `CMD_ZDR`) to restore the full catalog. An explicit `x-cmd-zdr: 0` provider header still wins for the outgoing request header when it is visible to setup.
+live verification so far covers Chat Completions only.
 
 The programmatic SDK factory (`createCommandCode`) calls `/alpha/generate`, which the ZDR documentation does not cover,
 so it fails closed: with ZDR requested (`CMD_ZDR` on, or an `x-cmd-zdr: 1` header in any casing),

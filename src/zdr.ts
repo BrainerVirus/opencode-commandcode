@@ -17,9 +17,12 @@ export function zdrFromEnvValue(value: string | undefined): boolean {
   return typeof value === "string" && ZDR_TRUTHY.has(value.trim().toLowerCase());
 }
 
-/** ZDR is on when the plugin config opts in or `CMD_ZDR` is truthy. */
+/**
+ * ZDR is on when the plugin config leaves it enabled (default true), or when
+ * `CMD_ZDR` is truthy. Set `zdr: false` and unset `CMD_ZDR` to opt out.
+ */
 export function zdrEnabled(config: { zdr?: boolean }, deps: EnvDeps = liveEnv): boolean {
-  return config.zdr === true || zdrFromEnvValue(deps.getEnv("CMD_ZDR"));
+  return config.zdr !== false || zdrFromEnvValue(deps.getEnv("CMD_ZDR"));
 }
 
 /** ZDR header map, or undefined when off so callers never create an empty `headers` key. */
@@ -51,6 +54,14 @@ export function findZdrHeader(headers: unknown): string | undefined {
  * every spelling collapses into the single lowercase key so a request never
  * carries two ZDR headers (`1, 0`).
  */
+function withZdrValue(existing: unknown, value: string): Record<string, string> {
+  const current = asHeaderMap(existing);
+  const rest = Object.fromEntries(
+    Object.entries(current ?? {}).filter(([name]) => name.toLowerCase() !== ZDR_HEADER),
+  );
+  return { [ZDR_HEADER]: value, ...rest };
+}
+
 export function withZdrHeaders(
   existing: unknown,
   enabled: boolean,
@@ -58,8 +69,14 @@ export function withZdrHeaders(
   const current = asHeaderMap(existing);
   if (!enabled) return current;
   const value = findZdrHeader(current) ?? ZDR_HEADER_VALUE;
-  const rest = Object.fromEntries(
-    Object.entries(current ?? {}).filter(([name]) => name.toLowerCase() !== ZDR_HEADER),
-  );
-  return { [ZDR_HEADER]: value, ...rest };
+  return withZdrValue(current, value);
+}
+
+/**
+ * Per-model override for catalog models that do not support ZDR: the provider
+ * carries `x-cmd-zdr: 1` by default, so this model-level header turns ZDR off
+ * for that request and keeps the model usable without a guaranteed 422.
+ */
+export function withZdrOffHeaders(existing: unknown): Record<string, string> {
+  return withZdrValue(existing, "0");
 }

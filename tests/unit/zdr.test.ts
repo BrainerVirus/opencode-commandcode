@@ -4,6 +4,7 @@ import {
   ZDR_HEADER_VALUE,
   findZdrHeader,
   withZdrHeaders,
+  withZdrOffHeaders,
   zdrEnabled,
   zdrFromEnvValue,
   zdrHeaders,
@@ -27,9 +28,10 @@ test("zdrEnabled reads the config flag or CMD_ZDR", () => {
     getEnv: (key: string) => (key === "CMD_ZDR" ? value : undefined),
   });
 
-  expect(zdrEnabled({}, env(undefined))).toBe(false);
+  expect(zdrEnabled({}, env(undefined))).toBe(true);
   expect(zdrEnabled({}, env("1"))).toBe(true);
   expect(zdrEnabled({ zdr: true }, env(undefined))).toBe(true);
+  expect(zdrEnabled({ zdr: false }, env(undefined))).toBe(false);
   expect(zdrEnabled({ zdr: false }, env("1"))).toBe(true);
   // A false config value never overrides a truthy env opt-in, and other env keys are ignored.
   expect(zdrEnabled({ zdr: false }, env("0"))).toBe(false);
@@ -77,6 +79,14 @@ test("withZdrHeaders keeps a mixed-case user value and collapses it to lowercase
 test("withZdrHeaders leaves headers untouched when ZDR is off", () => {
   const headers = { "X-Cmd-Zdr": "0" };
   expect(withZdrHeaders(headers, false)).toBe(headers);
+});
+
+test("withZdrOffHeaders forces a per-model x-cmd-zdr 0 override and keeps other headers", () => {
+  expect(withZdrOffHeaders(undefined)).toEqual({ [ZDR_HEADER]: "0" });
+  expect(withZdrOffHeaders({ "X-Cmd-Zdr": "1", "x-other": "yes" })).toEqual({
+    [ZDR_HEADER]: "0",
+    "x-other": "yes",
+  });
 });
 
 test("withZdrHeaders does not mutate the caller's map", () => {

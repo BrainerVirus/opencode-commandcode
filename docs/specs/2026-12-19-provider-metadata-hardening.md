@@ -48,16 +48,18 @@ without breaking existing wire IDs, config keys, or provider compliance.
 
 - Plugin config precedence: OpenCode object-form `plugins[].options` > plugin JSON file > schema
   defaults, preserving per-field lenient/fail-safe parsing; `loadCatalogEntries` accepts the
-  same options.
+  same options. User-beneficial defaults are on: `zdr` defaults `true` (supported models only
+  via per-model overrides) and `sessionIdHeader` defaults `true`; invalid values fail safe on.
 - Provider compatibility defaults to `{ supportsPromptCacheKey: false }`, preserving explicit
   user compatibility overrides; Chat already omitted the key and future Responses routes no
   longer send it.
 - Integration env method accepts `COMMANDCODE_API_KEY` and `CMD_API_KEY`; integration display name
   is set to `Command Code`; the schema-invalid `Provider.Info.env` field is removed.
-- When ZDR is active and no explicit `x-cmd-zdr: 0` header override is visible to setup, models
-  with `zdr: false` are omitted from the registered V2 model list to avoid guaranteed
-  `422 cmd_zdr_no_providers`; disabling plugin ZDR (`zdr: false`, unset `CMD_ZDR`) restores the
-  full catalog, and a visible explicit header override also keeps it.
+- ZDR defaults on for ZDR-capable models: the provider carries `x-cmd-zdr: 1`, while
+  models whose catalog entry has `zdr: false` receive a per-model `x-cmd-zdr: 0` header override
+  so they remain visible and run non-ZDR instead of a guaranteed `422 cmd_zdr_no_providers`.
+  Disable plugin ZDR entirely with `zdr: false` (and unset `CMD_ZDR`); `CMD_ZDR=1` still forces it
+  on, and explicit user headers keep winning in their casing-normalized form.
 
 ### Docs and tests
 

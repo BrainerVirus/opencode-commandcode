@@ -8,6 +8,7 @@ export interface V2Model {
   package?: string;
   name: string;
   family?: string;
+  headers?: Record<string, string>;
   capabilities: { tools: boolean; input: string[]; output: string[]; temperature?: boolean };
   cost: Array<{
     input: number;

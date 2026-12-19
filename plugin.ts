@@ -11,7 +11,7 @@ import { generateV2Models } from "./src/v2models.js";
 import { catalogPaths } from "./src/paths.js";
 import { ManifestSchema, ModelEntrySchema, PluginFileConfigSchema } from "./src/schemas.js";
 import { applySessionIdHeader } from "./src/session.js";
-import { findZdrHeader, withZdrHeaders, zdrEnabled, zdrFromEnvValue } from "./src/zdr.js";
+import { withZdrHeaders, withZdrOffHeaders, zdrEnabled } from "./src/zdr.js";
 
 const { models: MODELS_PATH, manifest: MANIFEST_PATH, version: VERSION_PATH } = catalogPaths();
 
@@ -250,16 +250,14 @@ async function setup(ctx: any): Promise<void> {
   const sessionIdHeader = pluginCfg.sessionIdHeader !== false;
   const load = loadCatalogEntries(liveEnv, ctx?.options);
   persistCatalogSideEffects(load, debug);
-  const v2models = generateV2Models(load.models);
-  const v2modelsZdrSafe = generateV2Models(load.models.filter((model) => model.zdr !== false));
+  const zdrByModel = new Map(load.models.map((model) => [model.id, model.zdr] as const));
+  const v2models = generateV2Models(load.models).map((model) => {
+    if (!zdr || zdrByModel.get(model.modelID) !== false) return model;
+    return { ...model, headers: withZdrOffHeaders(model.headers) };
+  });
 
   await ctx.provider.transform((editor: any) => {
     const existing = editor.get("commandcode");
-    // An explicit user x-cmd-zdr: 0 override (preserved below) means requests
-    // are not ZDR-routed, so keep the full catalog visible in that case.
-    const userZdr = findZdrHeader(existing?.headers);
-    const zdrActive = zdr && (userZdr === undefined || zdrFromEnvValue(String(userZdr)));
-    const modelsForProvider = zdrActive ? v2modelsZdrSafe : v2models;
     if (!existing) {
       editor.add({
         info: {
@@ -276,7 +274,7 @@ async function setup(ctx: any): Promise<void> {
             baseURL: PROVIDER_API_BASE_URL,
           },
         },
-        models: modelsForProvider,
+        models: v2models,
       });
       return;
     }
@@ -294,7 +292,7 @@ async function setup(ctx: any): Promise<void> {
         if (!provider.settings.baseURL) provider.settings.baseURL = PROVIDER_API_BASE_URL;
       }
     });
-    editor.models.set("commandcode", modelsForProvider);
+    editor.models.set("commandcode", v2models);
   });
 
   await ctx.integration.transform((editor: any) => {

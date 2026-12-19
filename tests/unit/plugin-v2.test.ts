@@ -222,11 +222,33 @@ async function withEnvZdr<T>(value: string | undefined, fn: () => Promise<T>): P
   }
 }
 
-test("V2 setup leaves headers unset without a ZDR opt-in", async () => {
-  await withEnvZdr(undefined, async () => {
+test("V2 setup leaves headers unset when ZDR is explicitly disabled", async () => {
+  await withPluginConfigFile({ zdr: false }, async () => {
     const { ctx, captured } = makeCtx();
     await dual.setup(ctx);
     expect(captured.added.info.headers).toBeUndefined();
+  });
+});
+
+test("Given default ZDR config, When V2 setup registers models, Then supported models use ZDR and incompatible models override to 0", async () => {
+  await withPluginConfigFile({}, async () => {
+    const { ctx, captured } = makeCtx();
+    await dual.setup(ctx);
+    expect(captured.added.info.headers).toEqual({ "x-cmd-zdr": "1" });
+    const models = captured.added.models as Array<{
+      modelID: string;
+      headers?: Record<string, string>;
+    }>;
+    expect(models.length).toBeGreaterThan(100);
+    expect(models.find((m) => m.modelID === "deepseek/deepseek-v4.1-flash-fast")?.headers).toEqual({
+      "x-cmd-zdr": "0",
+    });
+    expect(
+      models.find((m) => m.modelID === "deepseek/deepseek-v4.1-flash")?.headers,
+    ).toBeUndefined();
+    expect(models.find((m) => m.modelID === "claude-fable-5")?.headers).toEqual({
+      "x-cmd-zdr": "0",
+    });
   });
 });
 
@@ -371,14 +393,24 @@ test("Given an invalid zdr plugin option, When V2 setup runs, Then ZDR still fai
   });
 });
 
-test("Given ZDR enabled, When V2 setup registers models, Then ZDR-incompatible models are omitted", async () => {
+test("Given ZDR enabled, When V2 setup registers models, Then all models stay visible and incompatible models carry a 0 override", async () => {
   await withEnvZdr(undefined, async () => {
     const { ctx, captured } = makeCtx(undefined, { zdr: true });
     await dual.setup(ctx);
-    const wireIds = captured.added.models.map((model: any) => model.modelID);
-    expect(wireIds).not.toContain("deepseek/deepseek-v4.1-flash-fast");
+    const models = captured.added.models as Array<{
+      modelID: string;
+      headers?: Record<string, string>;
+    }>;
+    const wireIds = models.map((model) => model.modelID);
+    expect(wireIds).toContain("deepseek/deepseek-v4.1-flash-fast");
     expect(wireIds).toContain("deepseek/deepseek-v4.1-flash");
-    expect(wireIds).not.toContain("claude-fable-5");
+    expect(wireIds).toContain("claude-fable-5");
+    expect(models.find((m) => m.modelID === "deepseek/deepseek-v4.1-flash-fast")?.headers).toEqual({
+      "x-cmd-zdr": "0",
+    });
+    expect(
+      models.find((m) => m.modelID === "deepseek/deepseek-v4.1-flash")?.headers,
+    ).toBeUndefined();
   });
 });
 
