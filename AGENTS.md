@@ -25,9 +25,9 @@ Any branch that changes shipped behavior — `plugin.ts`, `index.ts`, `src/**`, 
 
 ## Catalog extraction (`src/catalog.ts`) — fragile by design
 
-- It slices balanced `{…}` spans around the anchor `SONNET_4_6:{id:"claude-sonnet-4-6"` and evals them with string bindings collected from the 12k chars before the anchor (`extractStringBindings`).
+- It slices balanced `{…}` spans around the anchor `SONNET_4_6:{id:"claude-sonnet-4-6"` and parses the literal object with `src/catalog-parser.ts`, using string/enum bindings collected from the 12k chars before the anchor (`extractStringBindings`). It never evaluates bundle JavaScript; getter/setter/method bodies are skipped without running.
 - Minified identifier names are **not stable** across `command-code` releases. 1.40.x introduced `$`-prefixed vars (`$R="vercel-ai-gateway"`); `\b` regex boundaries never fire before `$` (not a word char) — use `(?<![A-Za-z0-9_$])` lookbehind instead. Same for alias resolution.
-- Symptom of a new bundle shape: `Could not evaluate model catalog` — every candidate span threw and errors were swallowed. To debug: download the tarball (`https://registry.npmjs.org/command-code/-/command-code-<v>.tgz`, bundle is `dist/cli.mjs`), eval candidates manually with the same context, and surface the real ReferenceError (usually a missing binding, e.g. `$R is not defined`).
+- Symptom of a new bundle shape: `Could not evaluate model catalog` — every candidate span failed. To debug: download the tarball (`https://registry.npmjs.org/command-code/-/command-code-<v>.tgz`, bundle is `dist/cli.mjs`), inspect the spans, and surface the real parse error (usually a missing binding, e.g. `$R is not defined`, or an unexpected token). The command-code CLI bundle no longer ships cost rows; do not reintroduce CLI cost extraction.
 - Every extraction fix ships with a regression test in `tests/unit/catalog.test.ts` whose fixture mirrors the new minified shape. `isModelCatalog` requires ≥2 model entries — single-model fixtures fail.
 
 ## CI automation

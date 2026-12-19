@@ -14,8 +14,6 @@ import { isDeepStrictEqual } from "node:util";
 import {
   NPM_PACKAGE,
   MODELS_API_URL,
-  extractCostData,
-  buildCostMap,
   filterCatalogByAvailability,
   loadCatalogFromBundle,
   loadCatalogFromLocalCommandCode,
@@ -260,14 +258,6 @@ export function contextMismatches(
   });
 }
 
-function cliCostIds(source: string): Set<string> {
-  try {
-    return new Set(buildCostMap(extractCostData(source)).keys());
-  } catch {
-    return new Set();
-  }
-}
-
 const PROJECT_ROOT = join(import.meta.dir, "..");
 const MODELS_JSON = join(PROJECT_ROOT, "models.json");
 const VERSION_PATH = join(PROJECT_ROOT, "_version.txt");
@@ -351,14 +341,12 @@ async function syncCatalog(
 
   let version: string;
   let sourceLabel: string;
-  let bundleSource: string | null = null;
 
   const local = !forceRemote ? loadCatalogFromLocalCommandCode({ vendorContextLengths }) : null;
   let candidates: ModelEntry[];
   if (local) {
     candidates = local.models;
     version = local.version;
-    bundleSource = local.bundleSource;
     sourceLabel = `local ${local.root}`;
     console.log(`Loaded catalog from local command-code@${version}`);
     console.log(`  Path: ${local.root}`);
@@ -366,7 +354,6 @@ async function syncCatalog(
   } else {
     const bundle = await fetchLatestBundle();
     version = bundle.version;
-    bundleSource = bundle.source;
     sourceLabel = `npm tarball v${version}`;
     console.log(`Read CLI bundle v${version} (${(bundle.source.length / 1024).toFixed(0)} KB)`);
     console.log("Extracting model catalog...");
@@ -412,17 +399,16 @@ async function syncCatalog(
     appliedDatedSnapshots.map((alias) => [alias.id, alias.officialRowId] as const),
   );
 
-  const bundleCliIds = bundleSource ? cliCostIds(bundleSource) : new Set<string>();
-  const cliIds = new Set([...bundleCliIds].filter((id) => !apiOnlyIds.has(id)));
+  // The CLI bundle no longer carries cost rows; official docs, free SKUs and
+  // models.dev fill every price, and the official pricing page overrides them.
+  const cliIds = new Set<string>();
   const docIds = new Set<string>();
   const docsMd = await fetchOfficialModelsMarkdown();
   if (docsMd) {
     const filled = applyDocCosts(entries, parseModelsTable(docsMd), cliIds, docIds);
-    console.log(
-      `  Applied official-docs costs to ${filled} models (${cliIds.size} kept CLI costs)`,
-    );
+    console.log(`  Applied official-docs costs to ${filled} models`);
   } else {
-    console.log("  Official docs returned no parseable cost table; keeping CLI costs");
+    console.log("  Official docs returned no parseable cost table; keeping other cost sources");
   }
 
   const priced = new Set([...cliIds, ...docIds]);

@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- Catalog extraction now parses the upstream minified catalog object with a literal reader (`src/catalog-parser.ts`) instead of executing it with `Function(...)`; getter, setter, and method bodies are skipped without running. This removes upstream bundle code execution from CI and local sync.
+
+### Fixed
+
+- Removed dead CLI-bundle cost extraction (`COST_ANCHORS`); the current `command-code` bundle carries no cost rows, and official pricing/docs, free SKUs, and models.dev fill sync-time prices.
+
 ## [1.2.1] - 2026-12-19
 
 ### Fixed
