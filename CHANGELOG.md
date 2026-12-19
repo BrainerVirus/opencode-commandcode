@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Treat an empty `COMMANDCODE_API_KEY` as absent so a valid `CMD_API_KEY` alias is still resolved.
+- Fall back to the first models.dev candidate with pricing when the preferred `commandcode` provider row omits cost metadata.
+- Correct historical ZDR/hardening spec wording for status fallback and per-model ZDR overrides.
+
 ## [1.2.0] - 2026-12-19
 
 ### Added

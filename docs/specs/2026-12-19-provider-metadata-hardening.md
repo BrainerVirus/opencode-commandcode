@@ -13,8 +13,10 @@ without breaking existing wire IDs, config keys, or provider compliance.
 
 - `ModelsDevRow` records its `provider`; candidate matching prefers `provider: "commandcode"`
   rows for family/release date/status/temperature/limit input/modalities. Fields absent from the
-  Command Code row fall back to the consensus of unambiguous third-party rows; conflicting
-  third-party fields resolve to undefined instead of alphabetically-first wins.
+  Command Code row fall back to the consensus of unambiguous third-party rows (except `status`,
+  which never falls back when a Command Code row exists); conflicting third-party fields resolve
+  to undefined instead of alphabetically-first wins. Cost fallback similarly uses the first
+  candidate with a price, preferring the Command Code row.
 - `applyOfficialPricing` now applies official capabilities (`caps.vision`/`reasoning`), resets
   stale deprecated status when the official row is active, clamps output limit to context, and
   overrides models.dev modalities/metadata because it runs after them. This fixes GLM-5.2 /
@@ -64,10 +66,11 @@ without breaking existing wire IDs, config keys, or provider compliance.
 ### Docs and tests
 
 - README: corrected Go-plan API wording, documented object-form plugin options, env aliases,
-  route-aware variants, ZDR filtering, provider API constraints/errors, and OpenCode override knobs.
+  route-aware variants, per-model ZDR overrides, provider API constraints/errors, and OpenCode
+  override knobs.
 - New tests for provider-priority/consensus metadata, official caps/status, temperature/alpha,
   route-aware variants, client catalog parsing/enrichment, plugin options precedence, compatibility
-  preservation, integration naming, and ZDR filtering.
+  preservation, integration naming, and per-model ZDR overrides.
 - Regenerated `models.json`/`manifest.json` from live Command Code data; `manifest.json` records
   the dated snapshot mapping and models carry `temperature`/`zdr` metadata.
 

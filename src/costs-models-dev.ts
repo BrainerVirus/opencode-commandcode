@@ -227,8 +227,11 @@ function fieldValue<T>(
   );
 }
 
-function findRow(model: ModelEntry, index: ReturnType<typeof indexRows>): ModelsDevRow | undefined {
-  return preferCommandCode(candidateRows(model, index))[0];
+function orderedRows(rows: ModelsDevRow[] | undefined): ModelsDevRow[] | undefined {
+  if (!rows) return undefined;
+  const own = rows.filter((row) => row.provider === "commandcode");
+  const rest = rows.filter((row) => row.provider !== "commandcode");
+  return [...own, ...rest];
 }
 
 function consensus<T>(
@@ -360,14 +363,12 @@ export function applyModelsDevCostTiers(models: ModelEntry[], rows: ModelsDevRow
   for (const model of models) {
     const sameBasePrice = (row: ModelsDevRow) =>
       row.cost?.input === model.cost.input && row.cost.output === model.cost.output;
-    const preferOwn = (rows: ModelsDevRow[] | undefined) =>
-      rows ? preferCommandCode(rows) : undefined;
     const costRow =
-      preferOwn(index.tiersById.get(model.id.toLowerCase()))?.find(sameBasePrice) ??
-      preferOwn(index.tiersBySegment.get(lastSegment(model.id).toLowerCase()))?.find(
+      orderedRows(index.tiersById.get(model.id.toLowerCase()))?.find(sameBasePrice) ??
+      orderedRows(index.tiersBySegment.get(lastSegment(model.id).toLowerCase()))?.find(
         sameBasePrice,
       ) ??
-      preferOwn(index.tiersByName.get(model.name.toLowerCase()))?.find(sameBasePrice);
+      orderedRows(index.tiersByName.get(model.name.toLowerCase()))?.find(sameBasePrice);
     const cost = costRow?.cost;
     if (!cost) continue;
     let changed = false;
@@ -394,7 +395,7 @@ export function applyModelsDevCosts(
   let filled = 0;
   for (const model of models) {
     if (skipIds.has(model.id) || isFreeSku(model)) continue;
-    const row = findRow(model, index);
+    const row = orderedRows(candidateRows(model, index))?.find((item) => Boolean(item.cost));
     if (!row?.cost) continue;
     model.cost = { input: row.cost.input, output: row.cost.output };
     if (row.cost.cache_read !== undefined) model.cost.cache_read = row.cost.cache_read;

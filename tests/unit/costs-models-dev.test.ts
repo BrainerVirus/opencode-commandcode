@@ -54,6 +54,32 @@ describe("parseModelsDev + applyModelsDevCosts", () => {
     expect([...filled]).toEqual(["google/gemini-3.5-flash"]);
   });
 
+  test("falls back to a third-party row with price when the commandcode row omits it", () => {
+    const rows = parseModelsDev(
+      JSON.stringify({
+        alpha: {
+          models: {
+            "given/model": {
+              id: "given/model",
+              name: "Given Model",
+              cost: { input: 3, output: 9, cache_read: 0.3 },
+            },
+          },
+        },
+        commandcode: {
+          models: {
+            "given/model": { id: "given/model", name: "Given Model" },
+          },
+        },
+      }),
+    );
+    const entry = model({ id: "given/model", name: "Given Model" });
+    const filled = new Set<string>();
+    expect(applyModelsDevCosts([entry], rows, new Set(), filled)).toBe(1);
+    expect(entry.cost).toEqual({ input: 3, output: 9, cache_read: 0.3 });
+    expect([...filled]).toEqual(["given/model"]);
+  });
+
   test("does not apply models.dev prices to Command Code free SKUs", () => {
     const models = [
       model({
@@ -467,6 +493,88 @@ describe("applyModelsDevCostTiers", () => {
     const mismatched = model({ id: "openai/example", name: "Example" });
     expect(applyModelsDevCostTiers([mismatched], rows.slice(0, 1))).toBe(0);
     expect(mismatched.cost.tiers).toBeUndefined();
+  });
+
+  test("prefers commandcode tiers on base-price match and falls back to matching third-party tiers", () => {
+    const rows = parseModelsDev(
+      JSON.stringify({
+        commandcode: {
+          models: {
+            "given/model": {
+              id: "given/model",
+              name: "Given Model",
+              cost: {
+                input: 0.5,
+                output: 2,
+                tiers: [{ input: 0.7, output: 3, tier: { type: "context", size: 128000 } }],
+              },
+            },
+          },
+        },
+        alpha: {
+          models: {
+            "given/model": {
+              id: "given/model",
+              name: "Given Model",
+              cost: {
+                input: 0.5,
+                output: 2,
+                tiers: [{ input: 0.8, output: 3.5, tier: { type: "context", size: 128000 } }],
+              },
+            },
+          },
+        },
+      }),
+    );
+    const preferred = model({
+      id: "given/model",
+      name: "Given Model",
+      cost: { input: 0.5, output: 2 },
+    });
+    expect(applyModelsDevCostTiers([preferred], rows)).toBe(1);
+    expect(preferred.cost.tiers).toEqual([
+      { input: 0.7, output: 3, tier: { type: "context", size: 128000 } },
+    ]);
+
+    const mismatchedRows = parseModelsDev(
+      JSON.stringify({
+        commandcode: {
+          models: {
+            "given/model": {
+              id: "given/model",
+              name: "Given Model",
+              cost: {
+                input: 9,
+                output: 9,
+                tiers: [{ input: 1, output: 4, tier: { type: "context", size: 128000 } }],
+              },
+            },
+          },
+        },
+        alpha: {
+          models: {
+            "given/model": {
+              id: "given/model",
+              name: "Given Model",
+              cost: {
+                input: 0.5,
+                output: 2,
+                tiers: [{ input: 0.8, output: 3.5, tier: { type: "context", size: 128000 } }],
+              },
+            },
+          },
+        },
+      }),
+    );
+    const fallback = model({
+      id: "given/model",
+      name: "Given Model",
+      cost: { input: 0.5, output: 2 },
+    });
+    expect(applyModelsDevCostTiers([fallback], mismatchedRows)).toBe(1);
+    expect(fallback.cost.tiers).toEqual([
+      { input: 0.8, output: 3.5, tier: { type: "context", size: 128000 } },
+    ]);
   });
 
   test("preserves context thresholds and the legacy 200K rate", () => {
