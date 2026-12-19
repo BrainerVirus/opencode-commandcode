@@ -1,4 +1,5 @@
 import type { ModelEntry } from "./catalog.js";
+import { fetchWithTimeout } from "./fetch-timeout.js";
 import { ClientCatalogPayloadSchema } from "./schemas.js";
 
 export const CLIENT_MODELS_API_URL = "https://api.commandcode.ai/provider/v1/models?view=client";
@@ -26,7 +27,7 @@ export function parseClientCatalog(payload: unknown): ClientCatalogModel[] {
 }
 
 export async function fetchClientCatalog(): Promise<ClientCatalogModel[]> {
-  const resp = await fetch(CLIENT_MODELS_API_URL);
+  const resp = await fetchWithTimeout(CLIENT_MODELS_API_URL);
   if (!resp.ok) throw new Error(`client catalog endpoint returned ${resp.status}`);
   let payload: unknown;
   try {

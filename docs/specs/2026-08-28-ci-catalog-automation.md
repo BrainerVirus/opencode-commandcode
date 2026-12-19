@@ -26,10 +26,10 @@ command-code npm publish
         ▼
   GitHub Actions (cron + manual)
         │
-        ├─ download tarball
-        ├─ extract model catalog (required)
+        ├─ download tarball (integrity verified)
+        ├─ extract model catalog (required, literal parser, no eval)
         ├─ filter to callable provider-API ids (below floor = broken)
-        ├─ fill costs (CLI → official docs → free SKUs → models.dev → placeholder)
+        ├─ fill costs (official docs → free SKUs → models.dev → placeholder)
         ├─ write models.json + _version.txt + manifest.json
         │
         ├─ SUCCESS ──► close catalog-break issues; open fix(catalog) PR if changed ──► auto-merge after checks ──► semantic-release npm publish + GitHub Release
@@ -77,17 +77,17 @@ Human- and CI-readable metadata about the bundled catalog. Shipped with the plug
 Write order: `scripts/sync-models.ts` writes `models.json`, `_version.txt`, then `manifest.json` with the current `package.json` version. Semantic-release rewrites `manifest.pluginVersion` from `nextRelease.version` in its prepare phase before packing. Do not store `gitCommit` in the file (unknown until after commit; put SHA on the GitHub Release instead).
 
 `status` rules:
-- `healthy`: model catalog ok **and** every model has a sourced price (`cli`, `officialDocs`, `thirdParty` / models.dev, or `free`). `unmatched` = 0
+- `healthy`: model catalog ok **and** every model has a sourced price (`officialDocs`, `thirdParty` / models.dev, or `free`). `unmatched` = 0
 - `degraded`: model catalog ok, but at least one model still has the unmatched placeholder `{ input: 0.5, output: 2 }`
 - `broken`: model catalog extraction failed
 
-`extraction.costCatalog` is the **best** source that contributed (`cli` | `docs` | `thirdParty` | `free` | `fallback` | `missing`).
+`extraction.costCatalog` is the **best** source that contributed (`docs` | `thirdParty` | `free` | `fallback` | `missing`; `cli` remains in schema v1 for historical manifests). CLI bundle cost extraction was removed because the current Command Code CLI bundle carries no cost rows.
 
 Status values:
 
 | status | Meaning | CI action |
 |---|---|---|
-| `healthy` | models ok; costs from CLI, official docs, models.dev, and/or free SKUs | release |
+| `healthy` | models ok; costs from official docs, models.dev, and/or free SKUs | release |
 | `degraded` | models ok; some costs have no listed source | release + note which models fell through |
 | `broken` | model catalog extraction failed | no release, open issue |
 
@@ -101,14 +101,13 @@ Costs are resolved **in CI / `bun run sync`**, then written into `models.json`. 
 
 Waterfall, per model, first hit wins. Later steps only fill models still missing costs.
 
-1. **CLI bundle** — `extractCostData` from the `command-code` tarball. Failure here does not fail the job.
-2. **Official Command Code docs** (required attempt when CLI left gaps):
+1. **Official Command Code docs** (required attempt when prices are missing):
    - Preferred parse target: [https://commandcode.ai/models](https://commandcode.ai/models) (per-model table: Input/M, Output/M, Cache read, Cache write).
    - Fallback page: [https://commandcode.ai/docs/resources/pricing-limits](https://commandcode.ai/docs/resources/pricing-limits) if `/models` fetch or parse fails.
    - Store the **current billed** per-1M USD rates shown on the page (deal-adjusted when the page shows an effective price). Do not invent deal math.
-3. **Free SKUs** — catalog id/name matching `\bfree\b` or id ending `-free` → `{ input: 0, output: 0 }`. Runs **before** models.dev so Command Code free SKUs stay $0 even when models.dev lists a paid twin (e.g. Tencent Hy3).
-4. **models.dev** — `GET https://models.dev/api.json` for remaining **paid** gaps. Exact id (case-insensitive), then last path segment as id, then exact display name. Reference prices, not Command Code billed rates. Do not apply to free SKUs.
-5. **Unmatched placeholder** `{ input: 0.5, output: 2 }` — last resort so the catalog still ships. These are the only models that mark the catalog `degraded`.
+2. **Free SKUs** — catalog id/name matching `\bfree\b` or id ending `-free` → `{ input: 0, output: 0 }`. Runs **before** models.dev so Command Code free SKUs stay $0 even when models.dev lists a paid twin (e.g. Tencent Hy3).
+3. **models.dev** — `GET https://models.dev/api.json` for remaining **paid** gaps. Exact id (case-insensitive), then last path segment as id, then exact display name. Reference prices, not Command Code billed rates. Do not apply to free SKUs.
+4. **Unmatched placeholder** `{ input: 0.5, output: 2 }` — last resort so the catalog still ships. These are the only models that mark the catalog `degraded`.
 
 Match docs/API rows to catalog models with **exact** id (case-insensitive) then **exact** display name (case-insensitive). models.dev also tries the last `/` segment of the catalog id as an exact id. No fuzzy matching. Unmatched models go to the next step.
 
@@ -129,8 +128,8 @@ Steps:
 2. If `commandCodeVersion` is unchanged, a published plugin still refreshes the API inventory and metadata on every scheduled run. This catches availability and `supported_endpoints` changes that can ship independently of the CLI bundle. If the current plugin version is unpublished and the CLI bundle is unchanged, wait for the release job (`release.yml`) instead of opening a catalog PR. `force=true` re-extracts in either case.
 3. Download tarball (reuse logic from `scripts/sync-models.ts --remote`).
 4. Extract models (required), filter to the provider-API callable ids, then run the **cost waterfall**:
-   - model catalog fail, availability request fail, or filtered count below floor → status `broken`, no artifact writes, no PR.
-   - CLI costs fail or partial → continue; fill gaps from official docs, then free SKUs ($0), then models.dev, then unmatched placeholder.
+   - model catalog fail, availability request fail, unparseable official pricing page, or filtered count below floor → status `broken`, no artifact writes, no PR.
+   - CLI costs no longer exist in the bundle; fill gaps from official docs, then free SKUs ($0), then models.dev, then unmatched placeholder.
    - Record `costSources` on the manifest. `degraded` only if any model is still unmatched.
 5. Sanity floor: `modelCount >= max(20, floor(lastSuccessfulModelCount * 0.5))`. `lastSuccessfulModelCount` is `modelCount` from the last committed manifest with `status` `healthy` or `degraded`. Fail as `broken` if below. If no prior manifest, use `20`.
 6. Write `models.json`, `_version.txt`, `manifest.json` (semantic-release owns `package.json` versions).
@@ -146,7 +145,7 @@ Commit strategy (locked):
 
 ponytail: auto-merge is for deterministic generated data only.
 
-Workflow permissions: `contents: write`, `issues: write`, `pull-requests: write`. Scheduled and manual runs share a concurrency group and do not cancel an active run; the job has a 15-minute timeout. `RELEASE_SYNC_TOKEN` (PAT) is required for checkout and GitHub CLI commands. The job fails before checkout if it is missing, and fails if ensuring the automation labels fails. There is no token fallback: `GITHUB_TOKEN`-opened PRs do not trigger workflows.
+Workflow permissions: `contents: read`, `issues: write` (the PAT handles pushing the catalog branch and GitHub PR commands; checkout uses the workflow token read-only). Scheduled and manual runs share a concurrency group and do not cancel an active run; the job has a 15-minute timeout. `RELEASE_SYNC_TOKEN` (PAT) is required for pushing the catalog branch and GitHub PR commands; the job fails before checkout if it is missing, and fails if ensuring the automation labels fails. There is no token fallback: `GITHUB_TOKEN`-opened PRs do not trigger workflows. Checkout uses the default read-only token with `persist-credentials: false`; the extraction child receives only a sanitized non-secret environment, and `openCatalogPr` temporarily authenticates the push remote with the PAT. The downloaded `command-code` tarball must use the https `registry.npmjs.org` package path and match npm `dist.integrity`; sync fetches time out (covering headers and the response body) and tar extraction runs in a per-run temporary directory. All workflow Actions are pinned to full commit SHAs; `.github/workflows/workflows.yml` runs actionlint and zizmor with `.github/zizmor.yml` hash-pinning, and `.github/dependabot.yml` updates npm tooling and Actions weekly with a 7-day cooldown.
 
 ### 2. Catalog-break incident reporter (called from `catalog-sync.yml`)
 

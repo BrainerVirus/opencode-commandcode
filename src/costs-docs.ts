@@ -1,4 +1,5 @@
 import type { ModelEntry } from "./catalog.js";
+import { fetchWithTimeout } from "./fetch-timeout.js";
 
 export type DocCostRow = {
   name: string;
@@ -547,7 +548,7 @@ export function synthesizeApiOnlyEntries(input: {
 
 export async function fetchOfficialPricingHtml(): Promise<string> {
   try {
-    const resp = await fetch(OFFICIAL_PRICING_URL);
+    const resp = await fetchWithTimeout(OFFICIAL_PRICING_URL);
     return resp.ok ? await resp.text() : "";
   } catch {
     return "";
@@ -561,7 +562,7 @@ export async function fetchOfficialModelsMarkdown(): Promise<string> {
   ];
   for (const url of urls) {
     try {
-      const resp = await fetch(url);
+      const resp = await fetchWithTimeout(url);
       if (!resp.ok) continue;
       const text = await resp.text();
       if (parseModelsTable(text).length > 0) return text;

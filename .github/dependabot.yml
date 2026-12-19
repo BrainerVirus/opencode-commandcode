@@ -1,0 +1,36 @@
+# Weekly dependency updates for npm tooling and SHA-pinned GitHub Actions.
+# A release must be a week old first (cooldown): compromised releases are
+# usually caught and pulled within days. Security updates skip the cooldown
+# (it applies to version updates only) and come as their own PRs. Minor and
+# patch updates are grouped per ecosystem; majors open one PR each for a human.
+# Conventional prefixes: npm tooling is `chore(deps)`, actions are `ci(deps)`
+# so dependency PRs never cut a release under the path-gated release rules.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      npm:
+        patterns: ["*"]
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: ci
+      include: scope
+    groups:
+      actions:
+        patterns: ["*"]
+        update-types: [minor, patch]

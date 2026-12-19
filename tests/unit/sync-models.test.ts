@@ -1,4 +1,5 @@
 import { expect, test, describe, mock } from "bun:test";
+import { createHash } from "node:crypto";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "fs";
 import { tmpdir } from "os";
 import { join } from "path";
@@ -8,11 +9,13 @@ import {
   contextMismatches,
   resolveOfficialPricing,
   runOfficialPricingStep,
+  validateRegistryTarballUrl,
+  verifyTarballIntegrity,
 } from "@/scripts/sync-models.ts";
 import { lastSuccessfulModelCount, meetsModelCountFloor } from "@/src/manifest.ts";
 import { ManifestSchema } from "@/src/schemas.ts";
 
-describe("official pricing fail-soft", () => {
+describe("official pricing fails hard", () => {
   test("an unparseable or empty page yields a warning instead of rows", () => {
     for (const html of ["", "<html><body>maintenance</body></html>"]) {
       const result = resolveOfficialPricing(html);
@@ -43,7 +46,9 @@ describe("official pricing fail-soft", () => {
         throw new Error("artifact-producing sync must not run");
       });
       expect(official.ok).toBe(false);
-      expect(await runOfficialPricingStep(official, sync, path)).toBe(false);
+      await expect(runOfficialPricingStep(official, sync, path)).rejects.toThrow(
+        /returned no parseable model rows/,
+      );
       expect(sync).not.toHaveBeenCalled();
       expect(readFileSync(path, "utf-8")).toBe(
         "# Sync\n> [!WARNING]\n> Official pricing page https://commandcode.ai/docs/resources/pricing-limits returned no parseable model rows; kept the previous models.json and manifest.json.\n\n",
@@ -73,6 +78,39 @@ describe("official pricing fail-soft", () => {
         ],
       ),
     ).toEqual(["drift (catalog 400, live 272)"]);
+  });
+});
+
+describe("npm tarball integrity", () => {
+  const bytes = new TextEncoder().encode("tarball bytes");
+  const digest = createHash("sha512").update(bytes).digest("base64");
+  const sri = `sha512-${digest}`;
+
+  test("accepts a tarball matching npm dist.integrity", () => {
+    expect(() => verifyTarballIntegrity(bytes, sri)).not.toThrow();
+  });
+
+  test("rejects a tampered tarball, missing integrity, or unsupported digest", () => {
+    expect(() => verifyTarballIntegrity(new TextEncoder().encode("tampered"), sri)).toThrow(
+      /does not match/,
+    );
+    expect(() => verifyTarballIntegrity(bytes, undefined)).toThrow(/missing dist.integrity/);
+    expect(() => verifyTarballIntegrity(bytes, "md5-abcd")).toThrow(/no supported digest/);
+  });
+
+  test("requires an https registry tarball URL matching the package version", () => {
+    const good = "https://registry.npmjs.org/command-code/-/command-code-1.2.3.tgz";
+    expect(validateRegistryTarballUrl(good, "1.2.3").hostname).toBe("registry.npmjs.org");
+    expect(() => validateRegistryTarballUrl(good.replace("https:", "http:"), "1.2.3")).toThrow(
+      /https/,
+    );
+    expect(() =>
+      validateRegistryTarballUrl(
+        "https://evil.example/command-code/-/command-code-1.2.3.tgz",
+        "1.2.3",
+      ),
+    ).toThrow(/host/);
+    expect(() => validateRegistryTarballUrl(good, "9.9.9")).toThrow(/unexpected tarball path/);
   });
 });
 

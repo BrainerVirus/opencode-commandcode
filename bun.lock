@@ -4,9 +4,6 @@
   "workspaces": {
     "": {
       "name": "commandcode-go-opencode-provider",
-      "dependencies": {
-        "zod": "4.6.5",
-      },
       "devDependencies": {
         "@semantic-release/exec": "7.1.0",
         "@semantic-release/github": "12.0.10",
@@ -19,10 +16,16 @@
         "oxlint": "1.85.0",
         "semantic-release": "25.0.9",
         "typescript": "6.0.3",
+        "zod": "4.6.5",
       },
       "peerDependencies": {
         "ai": ">=6.0.0",
+        "zod": ">=4.6.0",
       },
+      "optionalPeers": [
+        "ai",
+        "zod",
+      ],
     },
   },
   "packages": {

@@ -1,4 +1,5 @@
 import type { ModelEntry } from "./catalog.js";
+import { fetchWithTimeout } from "./fetch-timeout.js";
 
 export const MODELS_DEV_URL = "https://models.dev/api.json";
 export const FREE_COST = { input: 0, output: 0 } as const;
@@ -407,7 +408,7 @@ export function applyModelsDevCosts(
 }
 
 export async function fetchModelsDevJson(): Promise<string> {
-  const resp = await fetch(MODELS_DEV_URL, {
+  const resp = await fetchWithTimeout(MODELS_DEV_URL, {
     headers: {
       // ponytail: models.dev returns 403 without a browser-like UA; upgrade if they add a real API token
       "User-Agent":

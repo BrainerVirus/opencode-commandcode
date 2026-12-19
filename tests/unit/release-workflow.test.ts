@@ -51,6 +51,9 @@ describe("package.json publish identity", () => {
       bugs?: { url?: string };
       homepage?: string;
       files?: string[];
+      dependencies?: Record<string, string>;
+      peerDependencies?: Record<string, string>;
+      peerDependenciesMeta?: Record<string, { optional?: boolean }>;
       scripts?: Record<string, string>;
       devDependencies?: Record<string, string>;
     }>("package.json");
@@ -60,6 +63,13 @@ describe("package.json publish identity", () => {
     expect(pkg.bugs?.url).toContain("BrainerVirus/opencode-commandcode");
     expect(pkg.homepage).toContain("BrainerVirus/opencode-commandcode");
     expect(pkg.files).toContain("manifest.json");
+    expect(pkg.files).not.toContain("src/");
+    expect(pkg.files).not.toContain("plugin.ts");
+    expect(pkg.files).not.toContain("index.ts");
+    expect(pkg.dependencies).toBeUndefined();
+    expect(pkg.devDependencies?.zod).toBeDefined();
+    expect(pkg.peerDependenciesMeta?.ai?.optional).toBe(true);
+    expect(pkg.peerDependenciesMeta?.zod?.optional).toBe(true);
     expect(pkg.scripts?.["verify:release-candidate"]).toContain("verify-release-candidate.ts");
     expect(pkg.scripts?.lint).toContain("oxlint --deny-warnings");
     expect(pkg.scripts?.format).toContain("oxfmt");
@@ -104,6 +114,7 @@ describe("release.yml", () => {
       jobs: {
         release: {
           name?: string;
+          permissions?: Record<string, string>;
           steps: Array<{
             name?: string;
             uses?: string;
@@ -112,11 +123,17 @@ describe("release.yml", () => {
             env?: Record<string, string>;
           }>;
         };
+        "verify-publish"?: {
+          permissions?: Record<string, string>;
+        };
       };
     };
     expect(wf.on.push?.branches).toContain("main");
     expect(wf.jobs.release.name).toBe("semantic-release");
-    expect(wf.permissions?.["id-token"]).toBe("write");
+    expect(wf.permissions).toEqual({});
+    expect(wf.jobs.release.permissions?.["id-token"]).toBe("write");
+    expect(wf.jobs.release.permissions?.contents).toBe("write");
+    expect(wf.jobs["verify-publish"]?.permissions?.["id-token"]).toBeUndefined();
     const setupNode = wf.jobs.release.steps.find((s) => s.uses?.startsWith("actions/setup-node"));
     // registry-url writes an .npmrc with NODE_AUTH_TOKEN, which disables OIDC.
     expect(setupNode?.with?.["registry-url"]).toBeUndefined();
@@ -150,6 +167,7 @@ describe("catalog-sync.yml", () => {
         schedule?: Array<{ cron: string }>;
         workflow_dispatch?: { inputs?: { force?: unknown } };
       };
+      permissions?: Record<string, string>;
       jobs: {
         sync: {
           name?: string;
@@ -160,6 +178,7 @@ describe("catalog-sync.yml", () => {
     expect(wf.on.schedule?.[0]?.cron).toBe("0 */6 * * *");
     expect(wf.on.workflow_dispatch?.inputs?.force).toBeDefined();
     expect(wf.jobs.sync.name).toBe("catalog-pr");
+    expect(wf.permissions).toEqual({ contents: "read", issues: "write" });
     const blob = wf.jobs.sync.steps
       .map((s) => `${s.run ?? ""}\n${JSON.stringify(s.env ?? {})}`)
       .join("\n");
@@ -170,6 +189,21 @@ describe("catalog-sync.yml", () => {
     expect(blob).not.toMatch(/\bnpm publish\b/);
     expect(blob).not.toContain("semantic-release");
     expect(blob).not.toContain("publish-if-needed");
+  });
+
+  test("checks out without persisting credentials and keeps the PAT out of checkout", () => {
+    const wf = Bun.YAML.parse(read(".github/workflows/catalog-sync.yml")) as {
+      jobs: {
+        sync: {
+          steps: Array<{ uses?: string; with?: Record<string, unknown> }>;
+        };
+      };
+    };
+    const checkout = wf.jobs.sync.steps.find((s) => s.uses?.startsWith("actions/checkout"));
+    expect(checkout).toBeDefined();
+    expect(checkout?.with?.["persist-credentials"]).toBe(false);
+    expect(checkout?.with?.token).toBeUndefined();
+    expect(checkout?.with?.["fetch-depth"]).toBe(0);
   });
 
   test("creates the catalog-break labels before syncing so break issues never fail", () => {
@@ -187,6 +221,66 @@ describe("catalog-sync.yml", () => {
     expect(steps.findIndex((s) => s.name === "Ensure automation labels")).toBeLessThan(
       steps.findIndex((s) => (s.run ?? "").includes("catalog-sync-ci.ts")),
     );
+  });
+});
+
+describe("workflow supply chain", () => {
+  const workflowFiles = [
+    ".github/workflows/ci.yml",
+    ".github/workflows/release.yml",
+    ".github/workflows/catalog-sync.yml",
+    ".github/workflows/workflows.yml",
+  ];
+
+  test("pins every GitHub Action to a full commit SHA with a version comment", () => {
+    for (const file of workflowFiles) {
+      const uses = read(file)
+        .split("\n")
+        .map((line) => line.trim())
+        .filter((line) => line.startsWith("- uses:") || line.startsWith("uses:"));
+      expect(uses.length).toBeGreaterThan(0);
+      for (const line of uses) {
+        expect(line, `${file}: ${line}`).toMatch(/uses:\s+[^@\s]+@[0-9a-f]{40}\s+#\s+v\S+/);
+      }
+    }
+  });
+
+  test("ci checkouts do not persist credentials", () => {
+    const wf = Bun.YAML.parse(read(".github/workflows/ci.yml")) as {
+      jobs: Record<string, { steps: Array<{ uses?: string; with?: Record<string, unknown> }> }>;
+    };
+    for (const job of Object.values(wf.jobs)) {
+      const checkout = job.steps.find((step) => step.uses?.startsWith("actions/checkout"));
+      expect(checkout?.with?.["persist-credentials"]).toBe(false);
+    }
+  });
+
+  test("enforces hash-pinned actions and covers npm/actions in Dependabot", () => {
+    expect(read(".github/zizmor.yml")).toContain('"*": hash-pin');
+    const dependabot = Bun.YAML.parse(read(".github/dependabot.yml")) as {
+      version: number;
+      updates: Array<{
+        "package-ecosystem": string;
+        cooldown?: { "default-days"?: number };
+        "commit-message"?: { prefix?: string };
+      }>;
+    };
+    expect(dependabot.version).toBe(2);
+    const ecosystems = dependabot.updates.map((u) => u["package-ecosystem"]);
+    expect(ecosystems).toContain("npm");
+    expect(ecosystems).toContain("github-actions");
+    for (const update of dependabot.updates) {
+      expect(update.cooldown?.["default-days"]).toBe(7);
+      expect(update["commit-message"]?.prefix).not.toMatch(/^(fix|feat|perf)$/);
+    }
+  });
+});
+
+describe("plugin bundle", () => {
+  test("build script minifies dist/plugin.js", () => {
+    const src = read("scripts/build-plugin.ts");
+    expect(src).toContain('"--minify"');
+    expect(src).toContain("--external");
   });
 });
 

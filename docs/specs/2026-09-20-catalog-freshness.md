@@ -49,13 +49,13 @@ Removing a model from the provider map must not edit OpenCode's favorites, recen
 
 ### Supported bundle binding shapes
 
-The extractor evaluates the catalog object with bindings read from the 12,000 characters before the catalog anchor. It supports:
+The extractor parses the catalog object literal with bindings read from the 12,000 characters before the catalog anchor. No JavaScript from the bundle is evaluated: `src/catalog-parser.ts` walks the literal subset (objects, arrays, strings, numbers, `!0`/`!1`, identifier/member references, enumerator bindings) and skips getter, setter, and method bodies without running them. It supports:
 
 - string constants and aliases (`KR="chatComplete"`, `$R="vercel-ai-gateway"`, `tI=Qx`);
 - the provider enum found by `extractBestProviderEnum` (`(Wt={...})`, `Bi={...}`); and
-- inline enums assigned inside an outer member read, introduced in `command-code@1.94.0`: `X_=(Q_={ANTHROPIC:"anthropic",OPENAI:"openai",VERCEL_AI_GATEWAY:"vercel-ai-gateway",OPENROUTER:"openrouter"}).VERCEL_AI_GATEWAY`. The inner name (`Q_`) binds to the evaluated object and the outer name (`X_`) binds to the member's string value, so entries such as `provider:Q_.ANTHROPIC` and `provider:X_` evaluate.
+- inline enums assigned inside an outer member read, introduced in `command-code@1.94.0`: `X_=(Q_={ANTHROPIC:"anthropic",OPENAI:"openai",VERCEL_AI_GATEWAY:"vercel-ai-gateway",OPENROUTER:"openrouter"}).VERCEL_AI_GATEWAY`. The inner name (`Q_`) binds to the parsed object and the outer name (`X_`) binds to the member's string value, so entries such as `provider:Q_.ANTHROPIC` and `provider:X_` resolve.
 
-The inline form is needed because the bundle can contain an earlier, unrelated provider enum that `extractBestProviderEnum` selects first (`Bi` in 1.94.0). A new unbound shape surfaces as `Could not evaluate model catalog: <name> is not defined` and needs a regression fixture that mirrors it.
+The inline form is needed because the bundle can contain an earlier, unrelated provider enum that `extractBestProviderEnum` selects first (`Bi` in 1.94.0). A new unbound shape surfaces as `Could not evaluate model catalog: <name> is not defined` (or an explicit unexpected-token error) and needs a regression fixture that mirrors it. Getter and method bodies such as `get hidden(){return!isMiniMaxM31FlashLaunched()}` are ignored, not invoked; only explicit catalog fields are read.
 
 ### Safe synchronization
 
@@ -63,11 +63,14 @@ Availability filtering occurs in CI and explicit maintainer synchronization, nev
 
 Before any generated artifact is written, synchronization must validate that:
 
-- the request succeeded;
+- the downloaded `command-code` tarball URL is the https `registry.npmjs.org/command-code/-/command-code-<version>.tgz` path and the bytes match npm's `dist.integrity` SRI digest;
+- the request succeeded (all sync fetch calls carry a 30-second abort timeout);
 - the response is an object with `object: "list"` and a non-empty `data` array;
 - every retained item has a non-empty string `id`;
 - IDs are unique; and
 - the filtered model count passes the existing floor: `max(20, floor(lastSuccessfulModelCount * 0.5))`.
+
+Tar extraction runs in a per-run `mkdtemp` directory removed in a `finally` block; upstream bundle code is parsed as a literal, never evaluated.
 
 Network failure, invalid JSON, invalid shape, duplicate IDs, an empty list, or a count below the floor is a catalog-break failure. The run must not modify `models.json`, `_version.txt`, or `manifest.json`, must not open a catalog PR, and must not publish a package. CI uses the existing `catalog-break` issue path.
 
@@ -101,10 +104,10 @@ The unavailable list is sorted by ID so repeated synchronization is deterministi
 - Rows join availability items by exact ID, then by the vendor-less ID ignoring case and punctuation (`Qwen/Qwen3.7-Max` ↔ `qwen-3.7-max`), then by display name. A key shared by two rows never matches. This join selects pricing data only; it never makes an ID available.
 - `contextWindow` is the catalog context authority. Positive models.dev input limits are capped at the catalog context window; non-positive input limits are ignored. The live `context_length` is a cross-check: a disagreement is reported as a warning in the run log and the GitHub step summary.
 - Costs use the billed `rates` (deal prices), never `listRates`, including `cacheWrite` when present. The first band is the base cost; each later band becomes a context tier priced above the previous band's upper bound (`≤ 32K` then `≤ 256K` then `> 256K` gives tiers at 32,000 and 256,000 tokens). A band billed like the previous band adds no tier.
-- For a model with an official row, official rates and tiers replace every other cost source, and models.dev context tiers are not applied. Models without an official row keep the existing waterfall (CLI, official table, free SKU, models.dev, models.dev tiers).
+- For a model with an official row, official rates and tiers replace every other cost source, and models.dev context tiers are not applied. Models without an official row keep the existing waterfall (official docs table, free SKU, models.dev, models.dev tiers).
 - Official cost rows are counted under `costSources.officialDocs`.
 
-If the page cannot be fetched or no `rows` array with at least two priced models parses, synchronization fails soft: it leaves `models.json`, `_version.txt`, and `manifest.json` untouched, exits zero, and logs a warning. When `$GITHUB_STEP_SUMMARY` is set, it also appends the warning to the GitHub Actions step summary. The previous committed artifacts remain the published catalog.
+If the page cannot be fetched or no `rows` array with at least two priced models parses, synchronization fails hard: it leaves `models.json`, `_version.txt`, and `manifest.json` untouched and exits non-zero, so CI routes the failure through the `catalog-break` issue path. It logs a warning and, when `$GITHUB_STEP_SUMMARY` is set, appends the warning to the GitHub Actions step summary. The previous committed artifacts remain the published catalog. The other sync fetches (provider inventory, client catalog, official docs, models.dev, CLI tarball) run in parallel before the pricing gate so a network stall does not serialize behind unrelated endpoints.
 
 ### Mutable OpenCode plugin packages
 
@@ -152,7 +155,7 @@ This preserves deterministic startup and offline use. Freshness is delivered by 
 - Official prices replace third-party tiers: `claude-sonnet-4-6` is flat 3/15 with no 200K tier, `gpt-5.5` is flat 5/30 with a 400K context, MiniMax M3 bills 0.3/1.2, and Qwen 3.7 Max has no 32K or 128K tier.
 - `gpt-5.5`'s models.dev input limit of 922,000 is capped at its 400,000-token context; positive limits below context are kept unchanged.
 - Live IDs without a CLI candidate are synthesized from the official row (for example `subquadratic/subq-savant-1.4` with a 4,194,304-token context and the free `recursive/flint-v1.1:free` and `reflection/beam-contributor:free` at $0) and listed in `manifest.review.apiOnly`.
-- An unparseable pricing page leaves generated artifacts unchanged, exits zero, and records a step-summary warning.
+- An unparseable pricing page leaves generated artifacts unchanged, exits non-zero, records a step-summary warning, and routes to the catalog-break path.
 - `bun run check` passes after generated artifacts are refreshed.
 
 ### OpenCode package refresh

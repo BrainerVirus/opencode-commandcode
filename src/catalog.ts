@@ -2,10 +2,11 @@ import { createRequire } from "module";
 import { execSync } from "child_process";
 import { existsSync, readFileSync, statSync } from "fs";
 import { dirname, join, resolve as resolvePath } from "path";
-import { z } from "zod";
+import type { z } from "zod";
 import { AvailabilityPayloadSchema, ModelEntrySchema } from "./schemas.js";
 import { liveEnv, type EnvDeps } from "./env.js";
 import { causeMessage, errResult, okResult, type LoadResult } from "./load-result.js";
+import { parseLiteralValue } from "./catalog-parser.js";
 
 export const NPM_PACKAGE = "command-code";
 
@@ -84,11 +85,6 @@ export const TIER_MAP: Record<string, "premium" | "open-source"> = {
 };
 
 const CATALOG_ANCHOR = 'SONNET_4_6:{id:"claude-sonnet-4-6"';
-const COST_ANCHORS = [
-  '{id:"anthropic:claude-sonnet-4-',
-  '{id:"anthropic:claude-sonnet-5"',
-  '{id:"anthropic:claude-sonnet-4-6"',
-] as const;
 
 /** Object after `(` (legacy IIFE / enum form): `(Wt={...})` */
 export function findBalancedObject(source: string, anchor: string): string {
@@ -162,22 +158,6 @@ export function findEnclosingObject(source: string, anchor: string, fromIndex = 
   return first;
 }
 
-export function evaluateWithContext(code: string, context: Record<string, unknown>): any {
-  const keys = Object.keys(context);
-  const values = keys.map((k) => context[k]);
-  const fn = Function(...keys, `"use strict"; return (${code})`);
-  return fn(...values);
-}
-
-export function normalizeForEval(code: string): string {
-  return code
-    .replace(/!0/g, "true")
-    .replace(/!1/g, "false")
-    .replace(/(\d+)e(\d+)/g, (_: string, m: string, e: string) =>
-      String(Number(m) * Math.pow(10, Number(e))),
-    );
-}
-
 function getVarNameBefore(source: string, anchorIdx: number): string | null {
   const before = source.slice(Math.max(0, anchorIdx - 50), anchorIdx);
   const match = before.match(/\(([A-Za-z_$]+)=\{$/);
@@ -220,7 +200,7 @@ export function extractBestProviderEnum(
         }
       }
       const obj = source.slice(braceStart, end + 1);
-      const value = evaluateWithContext(normalizeForEval(obj), {}) as Record<string, string>;
+      const value = parseLiteralValue(obj) as Record<string, string>;
       const name = getVarNameBefore(source, idx) || "Wt";
       const rich =
         "OPENAI" in value ||
@@ -306,7 +286,7 @@ export function extractEnumBindings(
     if (braceEnd < 0 || before[braceEnd + 1] !== ")") continue;
     let value: unknown;
     try {
-      value = evaluateWithContext(normalizeForEval(before.slice(braceStart, braceEnd + 1)), {});
+      value = parseLiteralValue(before.slice(braceStart, braceEnd + 1));
     } catch {
       continue; // not a plain literal object
     }
@@ -345,7 +325,7 @@ export function extractSpecConstants(source: string): {
   };
 }
 
-function buildEvalContext(source: string, catalogIdx: number): Record<string, unknown> {
+function buildLiteralContext(source: string, catalogIdx: number): Record<string, unknown> {
   const ctx: Record<string, unknown> = {
     ...extractEnumBindings(source, catalogIdx),
     ...extractStringBindings(source, catalogIdx),
@@ -394,7 +374,7 @@ export function extractModelCatalog(
   const catalogIdx = source.indexOf(CATALOG_ANCHOR);
   if (catalogIdx < 0) throw new Error("Could not find model catalog anchor");
 
-  const ctx = buildEvalContext(source, catalogIdx);
+  const ctx = buildLiteralContext(source, catalogIdx);
   if (wt && wtName) ctx[wtName] = wt;
   if (spec) {
     ctx[spec.chatComplete] = "chatComplete";
@@ -418,7 +398,7 @@ export function extractModelCatalog(
   let lastError: unknown = null;
   for (const raw of candidates) {
     try {
-      const value = evaluateWithContext(normalizeForEval(raw), ctx);
+      const value = parseLiteralValue(raw, ctx);
       if (isModelCatalog(value)) return value;
     } catch (err) {
       // keep the first real failure (e.g. "$R is not defined") — it names the
@@ -429,67 +409,6 @@ export function extractModelCatalog(
 
   const detail = lastError instanceof Error ? `: ${lastError.message}` : "";
   throw new Error(`Could not evaluate model catalog${detail}`);
-}
-
-function isCostMap(value: unknown): value is Record<string, CostEntry[]> {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
-  const vals = Object.values(value as Record<string, unknown>);
-  if (vals.length === 0) return false;
-  // At least one provider bucket should be an array of cost rows
-  return vals.some(
-    (v) =>
-      Array.isArray(v) &&
-      v.length > 0 &&
-      typeof v[0] === "object" &&
-      v[0] !== null &&
-      typeof (v[0] as CostEntry).promptCost === "number",
-  );
-}
-
-export function extractCostData(
-  source: string,
-  wt?: Record<string, string>,
-  wtName?: string,
-): Record<string, CostEntry[]> {
-  let anchorIdx = -1;
-  let usedAnchor: string | null = null;
-  for (const anchor of COST_ANCHORS) {
-    const idx = source.indexOf(anchor);
-    if (idx >= 0) {
-      anchorIdx = idx;
-      usedAnchor = anchor;
-      break;
-    }
-  }
-  if (anchorIdx < 0 || !usedAnchor) throw new Error("Could not find cost data anchor");
-
-  const candidates = findEnclosingObjectCandidates(source, usedAnchor, anchorIdx);
-  const catalogIdx = source.indexOf(CATALOG_ANCHOR);
-  const ctx = buildEvalContext(source, catalogIdx >= 0 ? catalogIdx : anchorIdx);
-  if (wt && wtName) ctx[wtName] = wt;
-
-  for (const raw of candidates) {
-    try {
-      const value = evaluateWithContext(normalizeForEval(raw), ctx);
-      if (isCostMap(value)) return value;
-    } catch {
-      // try next enclosing span
-    }
-  }
-
-  throw new Error("Could not evaluate cost data map");
-}
-
-export function buildCostMap(costs: Record<string, CostEntry[]>): Map<string, CostEntry> {
-  const map = new Map<string, CostEntry>();
-  for (const arr of Object.values(costs)) {
-    for (const entry of arr) {
-      const colonIdx = entry.id.indexOf(":");
-      const bareId = colonIdx >= 0 ? entry.id.slice(colonIdx + 1) : entry.id;
-      map.set(bareId, entry);
-    }
-  }
-  return map;
 }
 
 export function buildModelEntry(
@@ -584,12 +503,7 @@ export function loadCatalogFromBundle(
   vendorContextLengths?: ReadonlyMap<string, number>,
 ): ModelEntry[] {
   const models = extractModelCatalog(source);
-  let costMap = new Map<string, CostEntry>();
-  try {
-    costMap = buildCostMap(extractCostData(source));
-  } catch {
-    // ponytail: CLI cost map is optional; buildModelEntry uses unmatched placeholder until sync fills prices
-  }
+  const costMap = new Map<string, CostEntry>();
 
   const entries: ModelEntry[] = [];
   for (const model of Object.values(models)) {
@@ -781,7 +695,7 @@ export function loadCatalogFromLocalCommandCodeResult(
     try {
       models = loadCatalogFromBundle(source, options?.vendorContextLengths);
     } catch (error) {
-      return errResult(`local command-code catalog failed to evaluate: ${causeMessage(error)}`);
+      return errResult(`local command-code catalog failed to parse: ${causeMessage(error)}`);
     }
     if (models.length === 0) return errResult("local command-code catalog empty");
     return okResult({

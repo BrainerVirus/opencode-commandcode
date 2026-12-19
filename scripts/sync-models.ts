@@ -3,19 +3,19 @@ import {
   readFileSync,
   writeFileSync,
   existsSync,
-  mkdirSync,
+  mkdtempSync,
   rmSync,
   statSync,
 } from "fs";
 import { join } from "path";
 import { tmpdir } from "os";
-import { execSync } from "child_process";
+import { execFileSync } from "child_process";
+import { createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
+import { fetchWithTimeout } from "@/src/fetch-timeout.js";
 import {
   NPM_PACKAGE,
   MODELS_API_URL,
-  extractCostData,
-  buildCostMap,
   filterCatalogByAvailability,
   loadCatalogFromBundle,
   loadCatalogFromLocalCommandCode,
@@ -96,7 +96,7 @@ function readPriorModels(): ModelEntry[] {
 }
 
 async function fetchAvailabilityModels(): Promise<ReturnType<typeof parseAvailabilityModels>> {
-  const resp = await fetch(MODELS_API_URL);
+  const resp = await fetchWithTimeout(MODELS_API_URL);
   if (!resp.ok) throw new Error(`models endpoint returned ${resp.status}`);
   let payload: unknown;
   try {
@@ -209,8 +209,9 @@ export type OfficialPricingResult =
   | { ok: false; warning: string };
 
 /**
- * Parse the official pricing page. A missing or unparseable page is a soft
- * failure: the caller keeps the previous artifacts and reports the warning.
+ * Parse the official pricing page. A missing or unparseable page is a hard
+ * failure: sync exits non-zero so catalog-break reports it, and no artifact is
+ * written (the previous committed artifacts stay published).
  */
 export function resolveOfficialPricing(html: string): OfficialPricingResult {
   const rows = html ? parseOfficialPricingRows(html) : [];
@@ -239,7 +240,7 @@ export async function runOfficialPricingStep(
 ): Promise<boolean> {
   if (!official.ok) {
     appendStepSummaryWarning(official.warning, summaryPath);
-    return false;
+    throw new Error(official.warning);
   }
   console.log(`  Official model rows: ${official.rows.length}`);
   await sync(official.rows);
@@ -260,86 +261,196 @@ export function contextMismatches(
   });
 }
 
-function cliCostIds(source: string): Set<string> {
-  try {
-    return new Set(buildCostMap(extractCostData(source)).keys());
-  } catch {
-    return new Set();
-  }
-}
-
 const PROJECT_ROOT = join(import.meta.dir, "..");
 const MODELS_JSON = join(PROJECT_ROOT, "models.json");
 const VERSION_PATH = join(PROJECT_ROOT, "_version.txt");
 const MANIFEST_PATH = join(PROJECT_ROOT, "manifest.json");
 const PACKAGE_JSON = join(PROJECT_ROOT, "package.json");
-const TMP_DIR = join(tmpdir(), "cc-model-sync");
+type FetchedBundle = { source: string; version: string };
+const NPM_REGISTRY_HOST = "registry.npmjs.org";
+const INTEGRITY_ALGORITHMS = ["sha512", "sha384", "sha256", "sha1"] as const;
 
-async function fetchLatestBundle(): Promise<{ source: string; version: string }> {
+export function validateRegistryTarballUrl(tarballUrl: string, version: string): URL {
+  let url: URL;
+  try {
+    url = new URL(tarballUrl);
+  } catch {
+    throw new Error(`invalid tarball URL from npm registry: ${tarballUrl}`);
+  }
+  if (url.protocol !== "https:") {
+    throw new Error(`tarball URL must use https: ${tarballUrl}`);
+  }
+  if (url.hostname !== NPM_REGISTRY_HOST) {
+    throw new Error(`tarball URL host must be ${NPM_REGISTRY_HOST}: ${url.hostname}`);
+  }
+  if (url.username || url.password) {
+    throw new Error("tarball URL must not include credentials");
+  }
+  const expectedPath = `/${NPM_PACKAGE}/-/${NPM_PACKAGE}-${version}.tgz`;
+  if (url.pathname !== expectedPath) {
+    throw new Error(`unexpected tarball path: ${url.pathname}`);
+  }
+  return url;
+}
+
+export function verifyTarballIntegrity(buffer: Uint8Array, integrity: unknown): void {
+  if (typeof integrity !== "string" || integrity.trim() === "") {
+    throw new Error("npm registry metadata missing dist.integrity");
+  }
+  const tokens = integrity.trim().split(/\s+/);
+  let supported = 0;
+  let matched = false;
+  for (const token of tokens) {
+    const separator = token.indexOf("-");
+    if (separator <= 0) continue;
+    const algorithm = token.slice(0, separator);
+    const expected = token.slice(separator + 1);
+    if (!(INTEGRITY_ALGORITHMS as readonly string[]).includes(algorithm)) continue;
+    supported++;
+    const actual = createHash(algorithm).update(buffer).digest("base64");
+    if (actual === expected) matched = true;
+  }
+  if (supported === 0) {
+    throw new Error("dist.integrity has no supported digest algorithm");
+  }
+  if (!matched) {
+    throw new Error("downloaded tarball does not match npm dist.integrity");
+  }
+}
+
+async function fetchLatestBundle(): Promise<FetchedBundle> {
   console.log(`Fetching latest ${NPM_PACKAGE} metadata...`);
-  const metaResp = await fetch(`https://registry.npmjs.org/${NPM_PACKAGE}/latest`);
+  const metaResp = await fetchWithTimeout(`https://registry.npmjs.org/${NPM_PACKAGE}/latest`);
   if (!metaResp.ok) throw new Error(`npm registry returned ${metaResp.status}`);
-  const meta = await metaResp.json();
-  const version = meta.version as string;
-  const tarball = meta.dist.tarball as string;
+  const meta = (await metaResp.json()) as {
+    version?: unknown;
+    dist?: { tarball?: unknown; integrity?: unknown };
+  };
+  if (typeof meta.version !== "string" || meta.version.trim() === "") {
+    throw new Error("npm registry metadata missing version");
+  }
+  const version = meta.version;
+  if (typeof meta.dist?.tarball !== "string") {
+    throw new Error("npm registry metadata missing dist.tarball");
+  }
+  if (typeof meta.dist.integrity !== "string" || meta.dist.integrity.trim() === "") {
+    throw new Error("npm registry metadata missing dist.integrity");
+  }
+  const tarballUrl = validateRegistryTarballUrl(meta.dist.tarball, version);
   console.log(`  Latest version: ${version}`);
-  console.log(`  Tarball: ${tarball}`);
-
-  mkdirSync(TMP_DIR, { recursive: true });
-  const tgzPath = join(TMP_DIR, `${NPM_PACKAGE}.tgz`);
+  console.log(`  Tarball: ${tarballUrl.toString()}`);
 
   console.log("Downloading tarball...");
-  const tarballResp = await fetch(tarball);
+  const tarballResp = await fetchWithTimeout(tarballUrl.toString());
   if (!tarballResp.ok) throw new Error(`tarball download returned ${tarballResp.status}`);
   const buffer = Buffer.from(await tarballResp.arrayBuffer());
-  writeFileSync(tgzPath, buffer);
+  verifyTarballIntegrity(buffer, meta.dist.integrity);
 
-  console.log("Extracting...");
-  execSync(`tar -xzf "${tgzPath}" -C "${TMP_DIR}"`, { stdio: "pipe" });
+  const workDir = mkdtempSync(join(tmpdir(), "cc-model-sync-"));
+  try {
+    const tgzPath = join(workDir, `${NPM_PACKAGE}.tgz`);
+    writeFileSync(tgzPath, buffer);
 
-  const pkgRoot = join(TMP_DIR, "package");
-  const candidates = [join(pkgRoot, "dist", "cli.mjs"), join(pkgRoot, "dist", "index.mjs")];
-  const bundlePath =
-    candidates.find((p) => existsSync(p) && statSync(p).size >= 4096) ??
-    candidates.find((p) => existsSync(p));
-  if (!bundlePath) throw new Error(`Bundle not found under ${pkgRoot}/dist`);
+    console.log("Extracting...");
+    execFileSync("tar", ["-xzf", tgzPath, "-C", workDir], { stdio: "pipe" });
 
-  const source = readFileSync(bundlePath, "utf-8");
+    const pkgRoot = join(workDir, "package");
+    const candidates = [join(pkgRoot, "dist", "cli.mjs"), join(pkgRoot, "dist", "index.mjs")];
+    const bundlePath =
+      candidates.find((p) => existsSync(p) && statSync(p).size >= 4096) ??
+      candidates.find((p) => existsSync(p));
+    if (!bundlePath) throw new Error(`Bundle not found under ${pkgRoot}/dist`);
 
-  rmSync(TMP_DIR, { recursive: true, force: true });
+    const source = readFileSync(bundlePath, "utf-8");
+    return { source, version };
+  } finally {
+    rmSync(workDir, { recursive: true, force: true });
+  }
+}
 
-  return { source, version };
+type FetchOutcome<T> = { ok: true; value: T } | { ok: false; error: string };
+
+async function settleFetch<T>(promise: Promise<T>): Promise<FetchOutcome<T>> {
+  try {
+    return { ok: true, value: await promise };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : String(err) };
+  }
 }
 
 async function main() {
   const args = process.argv.slice(2);
   const forceRemote = args.includes("--remote");
 
-  console.log("Fetching callable model availability...");
-  const vendorModels = await fetchAvailabilityModels();
+  console.log("Fetching availability, client catalog, pricing, docs, models.dev and CLI bundle...");
+  const bundlePromise: Promise<FetchOutcome<FetchedBundle> | null> = forceRemote
+    ? settleFetch(fetchLatestBundle())
+    : Promise.resolve(null);
+  const [availability, client, pricingHtml, docsMd, modelsDevJson, prefetchedBundle] =
+    await Promise.all([
+      settleFetch(fetchAvailabilityModels()),
+      settleFetch(fetchClientCatalog()),
+      settleFetch(fetchOfficialPricingHtml()),
+      settleFetch(fetchOfficialModelsMarkdown()),
+      settleFetch(fetchModelsDevJson()),
+      bundlePromise,
+    ]);
+
+  if (!availability.ok) throw new Error(availability.error);
+  const vendorModels = availability.value;
   console.log(`  Callable models: ${vendorModels.length}`);
 
   let clientModels: ClientCatalogModel[] = [];
-  console.log("Fetching rich client catalog...");
-  try {
-    clientModels = await fetchClientCatalog();
+  if (client.ok) {
+    clientModels = client.value;
     console.log(`  Client catalog models: ${clientModels.length}`);
-  } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
-    console.log(`  Client catalog enrichment skipped: ${message}`);
+  } else {
+    console.log(`  Client catalog enrichment skipped: ${client.error}`);
   }
 
-  console.log("Fetching official pricing page...");
-  const official = resolveOfficialPricing(await fetchOfficialPricingHtml());
+  let modelsDevRows: ReturnType<typeof parseModelsDev> = [];
+  let modelsDevError: string | null = null;
+  if (modelsDevJson.ok) {
+    try {
+      modelsDevRows = parseModelsDev(modelsDevJson.value);
+    } catch (err) {
+      modelsDevError = err instanceof Error ? err.message : String(err);
+    }
+  } else {
+    modelsDevError = modelsDevJson.error;
+  }
+
+  const official = resolveOfficialPricing(pricingHtml.ok ? pricingHtml.value : "");
   await runOfficialPricingStep(official, (rows) =>
-    syncCatalog(vendorModels, rows, { forceRemote, clientModels }),
+    syncCatalog(vendorModels, rows, {
+      forceRemote,
+      clientModels,
+      docsMd: docsMd.ok ? docsMd.value : "",
+      modelsDevRows,
+      modelsDevError,
+      prefetchedBundle,
+    }),
   );
 }
 
 async function syncCatalog(
   vendorModels: ProviderModelMetadata[],
   officialRows: OfficialModelRow[],
-  { forceRemote, clientModels }: { forceRemote: boolean; clientModels: ClientCatalogModel[] },
+  {
+    forceRemote,
+    clientModels,
+    docsMd,
+    modelsDevRows,
+    modelsDevError,
+    prefetchedBundle,
+  }: {
+    forceRemote: boolean;
+    clientModels: ClientCatalogModel[];
+    docsMd: string;
+    modelsDevRows: ReturnType<typeof parseModelsDev>;
+    modelsDevError: string | null;
+    prefetchedBundle: FetchOutcome<FetchedBundle> | null;
+  },
 ) {
   const availableIds = vendorModels.map((model) => model.id);
   const vendorContextLengths = new Map<string, number>();
@@ -351,22 +462,25 @@ async function syncCatalog(
 
   let version: string;
   let sourceLabel: string;
-  let bundleSource: string | null = null;
 
   const local = !forceRemote ? loadCatalogFromLocalCommandCode({ vendorContextLengths }) : null;
   let candidates: ModelEntry[];
   if (local) {
     candidates = local.models;
     version = local.version;
-    bundleSource = local.bundleSource;
     sourceLabel = `local ${local.root}`;
     console.log(`Loaded catalog from local command-code@${version}`);
     console.log(`  Path: ${local.root}`);
     console.log(`  Models: ${candidates.length}`);
   } else {
-    const bundle = await fetchLatestBundle();
+    const bundle = prefetchedBundle
+      ? prefetchedBundle.ok
+        ? prefetchedBundle.value
+        : (() => {
+            throw new Error(prefetchedBundle.error);
+          })()
+      : await fetchLatestBundle();
     version = bundle.version;
-    bundleSource = bundle.source;
     sourceLabel = `npm tarball v${version}`;
     console.log(`Read CLI bundle v${version} (${(bundle.source.length / 1024).toFixed(0)} KB)`);
     console.log("Extracting model catalog...");
@@ -412,17 +526,15 @@ async function syncCatalog(
     appliedDatedSnapshots.map((alias) => [alias.id, alias.officialRowId] as const),
   );
 
-  const bundleCliIds = bundleSource ? cliCostIds(bundleSource) : new Set<string>();
-  const cliIds = new Set([...bundleCliIds].filter((id) => !apiOnlyIds.has(id)));
+  // The CLI bundle no longer carries cost rows; official docs, free SKUs and
+  // models.dev fill every price, and the official pricing page overrides them.
+  const cliIds = new Set<string>();
   const docIds = new Set<string>();
-  const docsMd = await fetchOfficialModelsMarkdown();
   if (docsMd) {
     const filled = applyDocCosts(entries, parseModelsTable(docsMd), cliIds, docIds);
-    console.log(
-      `  Applied official-docs costs to ${filled} models (${cliIds.size} kept CLI costs)`,
-    );
+    console.log(`  Applied official-docs costs to ${filled} models`);
   } else {
-    console.log("  Official docs returned no parseable cost table; keeping CLI costs");
+    console.log("  Official docs returned no parseable cost table; keeping other cost sources");
   }
 
   const priced = new Set([...cliIds, ...docIds]);
@@ -432,15 +544,11 @@ async function syncCatalog(
 
   const thirdPartyIds = new Set<string>();
   const skipAfterFree = new Set([...priced, ...freeIds]);
-  let modelsDevRows: ReturnType<typeof parseModelsDev> = [];
-  try {
-    const modelsDevJson = await fetchModelsDevJson();
-    modelsDevRows = parseModelsDev(modelsDevJson);
+  if (modelsDevError) {
+    console.log(`  models.dev fill skipped: ${modelsDevError}`);
+  } else {
     const filled = applyModelsDevCosts(entries, modelsDevRows, skipAfterFree, thirdPartyIds);
     console.log(`  Applied models.dev costs to ${filled} models`);
-  } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
-    console.log(`  models.dev fill skipped: ${message}`);
   }
   const modalityFilled = applyModelsDevModalities(entries, modelsDevRows);
   console.log(`  Applied models.dev modalities to ${modalityFilled} models`);

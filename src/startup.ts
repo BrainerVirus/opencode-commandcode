@@ -3,6 +3,7 @@ import { join } from "path";
 import type { ModelEntry } from "./catalog.js";
 import { liveEnv, resolveStateDir, type EnvDeps } from "./env.js";
 import { causeMessage, errResult, okResult, type LoadResult } from "./load-result.js";
+import { ModelEntrySchema } from "./schemas.js";
 
 export type { ModelEntry } from "./catalog.js";
 
@@ -37,7 +38,16 @@ export function readCatalogCacheResult(
     return errResult(`catalog cache unreadable: ${causeMessage(error)}`);
   }
   if (!Array.isArray(parsed) || parsed.length === 0) return errResult("catalog cache empty");
-  return okResult(parsed as ModelEntry[]);
+  const models: ModelEntry[] = [];
+  for (let index = 0; index < parsed.length; index++) {
+    const result = ModelEntrySchema.safeParse(parsed[index]);
+    if (!result.success) {
+      const detail = result.error.issues.map((issue) => issue.message).join("; ");
+      return errResult(`catalog cache invalid: entry ${index}: ${detail}`);
+    }
+    models.push(result.data);
+  }
+  return okResult(models);
 }
 
 /** Compat wrapper: explicit-dir callers that only need value-or-null. */
@@ -46,12 +56,21 @@ export function readCatalogCache(dir?: string, deps: EnvDeps = liveEnv): ModelEn
   return result.ok ? result.value : null;
 }
 
+function writeIfChanged(path: string, content: string): void {
+  try {
+    if (readFileSync(path, "utf-8") === content) return;
+  } catch {
+    // missing or unreadable existing file: write below
+  }
+  writeFileSync(path, content, "utf-8");
+}
+
 export function writeCatalogCache(dir: string, models: ModelEntry[]): void {
   mkdirSync(dir, { recursive: true });
-  writeFileSync(join(dir, "catalog-cache.json"), JSON.stringify(models) + "\n", "utf-8");
+  writeIfChanged(join(dir, "catalog-cache.json"), JSON.stringify(models) + "\n");
 }
 
 export function writeStartupSummary(dir: string, summary: StartupSummary): void {
   mkdirSync(dir, { recursive: true });
-  writeFileSync(join(dir, "startup.json"), JSON.stringify(summary) + "\n", "utf-8");
+  writeIfChanged(join(dir, "startup.json"), JSON.stringify(summary) + "\n");
 }
