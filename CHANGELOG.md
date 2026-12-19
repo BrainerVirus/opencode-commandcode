@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-19
+
 ### Added
 
 - Send the required `CommandCode-Session-Id` header on every Provider API request using OpenCode V2's stable session affinity; configurable with `sessionIdHeader` (default `true`).
