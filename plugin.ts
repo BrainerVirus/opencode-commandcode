@@ -1,3 +1,4 @@
+// OpenCode V2-only plugin entrypoint. Legacy OpenCode V1 server/config support is removed.
 import { readFileSync, existsSync } from "fs";
 import { join } from "path";
 import { z } from "zod";
