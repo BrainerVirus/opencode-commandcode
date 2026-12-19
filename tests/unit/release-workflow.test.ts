@@ -172,6 +172,21 @@ describe("catalog-sync.yml", () => {
     expect(blob).not.toContain("publish-if-needed");
   });
 
+  test("checks out without persisting credentials and keeps the PAT out of checkout", () => {
+    const wf = Bun.YAML.parse(read(".github/workflows/catalog-sync.yml")) as {
+      jobs: {
+        sync: {
+          steps: Array<{ uses?: string; with?: Record<string, unknown> }>;
+        };
+      };
+    };
+    const checkout = wf.jobs.sync.steps.find((s) => s.uses?.startsWith("actions/checkout"));
+    expect(checkout).toBeDefined();
+    expect(checkout?.with?.["persist-credentials"]).toBe(false);
+    expect(checkout?.with?.token).toBeUndefined();
+    expect(checkout?.with?.["fetch-depth"]).toBe(0);
+  });
+
   test("creates the catalog-break labels before syncing so break issues never fail", () => {
     const wf = Bun.YAML.parse(read(".github/workflows/catalog-sync.yml")) as {
       jobs: { sync: { steps: Array<{ name?: string; run?: string }> } };

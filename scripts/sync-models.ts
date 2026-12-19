@@ -3,14 +3,16 @@ import {
   readFileSync,
   writeFileSync,
   existsSync,
-  mkdirSync,
+  mkdtempSync,
   rmSync,
   statSync,
 } from "fs";
 import { join } from "path";
 import { tmpdir } from "os";
-import { execSync } from "child_process";
+import { execFileSync } from "child_process";
+import { createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
+import { fetchWithTimeout } from "@/src/fetch-timeout.js";
 import {
   NPM_PACKAGE,
   MODELS_API_URL,
@@ -94,7 +96,7 @@ function readPriorModels(): ModelEntry[] {
 }
 
 async function fetchAvailabilityModels(): Promise<ReturnType<typeof parseAvailabilityModels>> {
-  const resp = await fetch(MODELS_API_URL);
+  const resp = await fetchWithTimeout(MODELS_API_URL);
   if (!resp.ok) throw new Error(`models endpoint returned ${resp.status}`);
   let payload: unknown;
   try {
@@ -263,42 +265,105 @@ const MODELS_JSON = join(PROJECT_ROOT, "models.json");
 const VERSION_PATH = join(PROJECT_ROOT, "_version.txt");
 const MANIFEST_PATH = join(PROJECT_ROOT, "manifest.json");
 const PACKAGE_JSON = join(PROJECT_ROOT, "package.json");
-const TMP_DIR = join(tmpdir(), "cc-model-sync");
+const NPM_REGISTRY_HOST = "registry.npmjs.org";
+const INTEGRITY_ALGORITHMS = ["sha512", "sha384", "sha256", "sha1"] as const;
+
+export function validateRegistryTarballUrl(tarballUrl: string, version: string): URL {
+  let url: URL;
+  try {
+    url = new URL(tarballUrl);
+  } catch {
+    throw new Error(`invalid tarball URL from npm registry: ${tarballUrl}`);
+  }
+  if (url.protocol !== "https:") {
+    throw new Error(`tarball URL must use https: ${tarballUrl}`);
+  }
+  if (url.hostname !== NPM_REGISTRY_HOST) {
+    throw new Error(`tarball URL host must be ${NPM_REGISTRY_HOST}: ${url.hostname}`);
+  }
+  if (url.username || url.password) {
+    throw new Error("tarball URL must not include credentials");
+  }
+  const expectedPath = `/${NPM_PACKAGE}/-/${NPM_PACKAGE}-${version}.tgz`;
+  if (url.pathname !== expectedPath) {
+    throw new Error(`unexpected tarball path: ${url.pathname}`);
+  }
+  return url;
+}
+
+export function verifyTarballIntegrity(buffer: Uint8Array, integrity: unknown): void {
+  if (typeof integrity !== "string" || integrity.trim() === "") {
+    throw new Error("npm registry metadata missing dist.integrity");
+  }
+  const tokens = integrity.trim().split(/\s+/);
+  let supported = 0;
+  let matched = false;
+  for (const token of tokens) {
+    const separator = token.indexOf("-");
+    if (separator <= 0) continue;
+    const algorithm = token.slice(0, separator);
+    const expected = token.slice(separator + 1);
+    if (!(INTEGRITY_ALGORITHMS as readonly string[]).includes(algorithm)) continue;
+    supported++;
+    const actual = createHash(algorithm).update(buffer).digest("base64");
+    if (actual === expected) matched = true;
+  }
+  if (supported === 0) {
+    throw new Error("dist.integrity has no supported digest algorithm");
+  }
+  if (!matched) {
+    throw new Error("downloaded tarball does not match npm dist.integrity");
+  }
+}
 
 async function fetchLatestBundle(): Promise<{ source: string; version: string }> {
   console.log(`Fetching latest ${NPM_PACKAGE} metadata...`);
-  const metaResp = await fetch(`https://registry.npmjs.org/${NPM_PACKAGE}/latest`);
+  const metaResp = await fetchWithTimeout(`https://registry.npmjs.org/${NPM_PACKAGE}/latest`);
   if (!metaResp.ok) throw new Error(`npm registry returned ${metaResp.status}`);
-  const meta = await metaResp.json();
-  const version = meta.version as string;
-  const tarball = meta.dist.tarball as string;
+  const meta = (await metaResp.json()) as {
+    version?: unknown;
+    dist?: { tarball?: unknown; integrity?: unknown };
+  };
+  if (typeof meta.version !== "string" || meta.version.trim() === "") {
+    throw new Error("npm registry metadata missing version");
+  }
+  const version = meta.version;
+  if (typeof meta.dist?.tarball !== "string") {
+    throw new Error("npm registry metadata missing dist.tarball");
+  }
+  if (typeof meta.dist.integrity !== "string" || meta.dist.integrity.trim() === "") {
+    throw new Error("npm registry metadata missing dist.integrity");
+  }
+  const tarballUrl = validateRegistryTarballUrl(meta.dist.tarball, version);
   console.log(`  Latest version: ${version}`);
-  console.log(`  Tarball: ${tarball}`);
-
-  mkdirSync(TMP_DIR, { recursive: true });
-  const tgzPath = join(TMP_DIR, `${NPM_PACKAGE}.tgz`);
+  console.log(`  Tarball: ${tarballUrl.toString()}`);
 
   console.log("Downloading tarball...");
-  const tarballResp = await fetch(tarball);
+  const tarballResp = await fetchWithTimeout(tarballUrl.toString());
   if (!tarballResp.ok) throw new Error(`tarball download returned ${tarballResp.status}`);
   const buffer = Buffer.from(await tarballResp.arrayBuffer());
-  writeFileSync(tgzPath, buffer);
+  verifyTarballIntegrity(buffer, meta.dist.integrity);
 
-  console.log("Extracting...");
-  execSync(`tar -xzf "${tgzPath}" -C "${TMP_DIR}"`, { stdio: "pipe" });
+  const workDir = mkdtempSync(join(tmpdir(), "cc-model-sync-"));
+  try {
+    const tgzPath = join(workDir, `${NPM_PACKAGE}.tgz`);
+    writeFileSync(tgzPath, buffer);
 
-  const pkgRoot = join(TMP_DIR, "package");
-  const candidates = [join(pkgRoot, "dist", "cli.mjs"), join(pkgRoot, "dist", "index.mjs")];
-  const bundlePath =
-    candidates.find((p) => existsSync(p) && statSync(p).size >= 4096) ??
-    candidates.find((p) => existsSync(p));
-  if (!bundlePath) throw new Error(`Bundle not found under ${pkgRoot}/dist`);
+    console.log("Extracting...");
+    execFileSync("tar", ["-xzf", tgzPath, "-C", workDir], { stdio: "pipe" });
 
-  const source = readFileSync(bundlePath, "utf-8");
+    const pkgRoot = join(workDir, "package");
+    const candidates = [join(pkgRoot, "dist", "cli.mjs"), join(pkgRoot, "dist", "index.mjs")];
+    const bundlePath =
+      candidates.find((p) => existsSync(p) && statSync(p).size >= 4096) ??
+      candidates.find((p) => existsSync(p));
+    if (!bundlePath) throw new Error(`Bundle not found under ${pkgRoot}/dist`);
 
-  rmSync(TMP_DIR, { recursive: true, force: true });
-
-  return { source, version };
+    const source = readFileSync(bundlePath, "utf-8");
+    return { source, version };
+  } finally {
+    rmSync(workDir, { recursive: true, force: true });
+  }
 }
 
 async function main() {

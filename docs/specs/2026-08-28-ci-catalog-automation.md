@@ -145,7 +145,7 @@ Commit strategy (locked):
 
 ponytail: auto-merge is for deterministic generated data only.
 
-Workflow permissions: `contents: write`, `issues: write`, `pull-requests: write`. Scheduled and manual runs share a concurrency group and do not cancel an active run; the job has a 15-minute timeout. `RELEASE_SYNC_TOKEN` (PAT) is required for checkout and GitHub CLI commands. The job fails before checkout if it is missing, and fails if ensuring the automation labels fails. There is no token fallback: `GITHUB_TOKEN`-opened PRs do not trigger workflows.
+Workflow permissions: `contents: write`, `issues: write`, `pull-requests: write`. Scheduled and manual runs share a concurrency group and do not cancel an active run; the job has a 15-minute timeout. `RELEASE_SYNC_TOKEN` (PAT) is required for pushing the catalog branch and GitHub PR commands; the job fails before checkout if it is missing, and fails if ensuring the automation labels fails. There is no token fallback: `GITHUB_TOKEN`-opened PRs do not trigger workflows. Checkout uses the default read-only token with `persist-credentials: false`; the extraction child receives only a sanitized non-secret environment, and `openCatalogPr` temporarily authenticates the push remote with the PAT. The downloaded `command-code` tarball must use the https `registry.npmjs.org` package path and match npm `dist.integrity`; sync fetches time out and tar extraction runs in a per-run temporary directory.
 
 ### 2. Catalog-break incident reporter (called from `catalog-sync.yml`)
 

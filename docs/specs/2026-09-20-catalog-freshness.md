@@ -63,11 +63,14 @@ Availability filtering occurs in CI and explicit maintainer synchronization, nev
 
 Before any generated artifact is written, synchronization must validate that:
 
-- the request succeeded;
+- the downloaded `command-code` tarball URL is the https `registry.npmjs.org/command-code/-/command-code-<version>.tgz` path and the bytes match npm's `dist.integrity` SRI digest;
+- the request succeeded (all sync fetch calls carry a 30-second abort timeout);
 - the response is an object with `object: "list"` and a non-empty `data` array;
 - every retained item has a non-empty string `id`;
 - IDs are unique; and
 - the filtered model count passes the existing floor: `max(20, floor(lastSuccessfulModelCount * 0.5))`.
+
+Tar extraction runs in a per-run `mkdtemp` directory removed in a `finally` block; upstream bundle code is parsed as a literal, never evaluated.
 
 Network failure, invalid JSON, invalid shape, duplicate IDs, an empty list, or a count below the floor is a catalog-break failure. The run must not modify `models.json`, `_version.txt`, or `manifest.json`, must not open a catalog PR, and must not publish a package. CI uses the existing `catalog-break` issue path.
 

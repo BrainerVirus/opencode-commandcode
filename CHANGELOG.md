@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Security
 
 - Catalog extraction now parses the upstream minified catalog object with a literal reader (`src/catalog-parser.ts`) instead of executing it with `Function(...)`; getter, setter, and method bodies are skipped without running. This removes upstream bundle code execution from CI and local sync.
+- Catalog sync checks out with `persist-credentials: false` and a read-only token, passes the extraction child only a sanitized non-secret environment, temporarily authenticates the catalog push with the PAT, validates the tarball URL host/path, verifies downloaded tarballs against npm `dist.integrity`, enforces fetch timeouts, and extracts in a per-run temp directory.
 
 ### Fixed
 

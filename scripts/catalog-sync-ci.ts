@@ -16,6 +16,39 @@ const CATALOG_FILES = ["models.json", "_version.txt", "manifest.json"];
 const CATALOG_BRANCH = "chore/catalog-sync";
 const [, ...CATALOG_AUTO_MERGE_ARGS] = "gh pr merge --auto --squash --delete-branch".split(" ");
 
+// The extraction child only needs tool/network basics. Secrets (GH_TOKEN,
+// GITHUB_TOKEN, CATALOG_ISSUES_TOKEN, npm tokens) never reach its environment.
+const EXTRACTION_ENV_ALLOWLIST = new Set([
+  "PATH",
+  "HOME",
+  "TMPDIR",
+  "TMP",
+  "TEMP",
+  "LANG",
+  "LC_ALL",
+  "CI",
+  "GITHUB_ACTIONS",
+  "GITHUB_STEP_SUMMARY",
+  "RUNNER_TEMP",
+  "HTTP_PROXY",
+  "HTTPS_PROXY",
+  "NO_PROXY",
+  "ALL_PROXY",
+  "http_proxy",
+  "https_proxy",
+  "no_proxy",
+  "all_proxy",
+]);
+
+export function extractionEnv(env: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv {
+  const clean: NodeJS.ProcessEnv = {};
+  for (const key of EXTRACTION_ENV_ALLOWLIST) {
+    const value = env[key];
+    if (value !== undefined) clean[key] = value;
+  }
+  return clean;
+}
+
 function bundledCommandCodeVersion(): string | null {
   const path = join(ROOT, "_version.txt");
   if (!existsSync(path)) return null;
@@ -48,6 +81,21 @@ function workflowUrl(): string {
     : "(local)";
 }
 
+function pushCatalogBranchWithToken(): void {
+  const token = process.env.GH_TOKEN?.trim();
+  if (!token) throw new Error("GH_TOKEN is required to push the catalog branch");
+  const repository = process.env.GITHUB_REPOSITORY?.trim();
+  if (!repository) throw new Error("GITHUB_REPOSITORY is required to push the catalog branch");
+  const cleanUrl = `https://github.com/${repository}.git`;
+  const authenticatedUrl = `https://x-access-token:${token}@github.com/${repository}.git`;
+  git("remote", "set-url", "origin", authenticatedUrl);
+  try {
+    git("push", "-u", "origin", CATALOG_BRANCH, "--force");
+  } finally {
+    git("remote", "set-url", "origin", cleanUrl);
+  }
+}
+
 function openCatalogPr(gh: GhRunner, commandCodeVersion: string): void {
   const subject = `fix(catalog): sync command-code@${commandCodeVersion}`;
   git("config", "user.name", "github-actions[bot]");
@@ -55,7 +103,7 @@ function openCatalogPr(gh: GhRunner, commandCodeVersion: string): void {
   git("checkout", "-B", CATALOG_BRANCH);
   git("add", "--", ...CATALOG_FILES);
   console.log(git("commit", "-m", subject));
-  git("push", "-u", "origin", CATALOG_BRANCH, "--force");
+  pushCatalogBranchWithToken();
   const existing = gh([
     "pr",
     "list",
@@ -137,6 +185,7 @@ async function main(): Promise<void> {
     {
       cwd: ROOT,
       encoding: "utf-8",
+      env: extractionEnv(process.env),
       stdio: ["ignore", "inherit", "pipe"],
     },
   );
