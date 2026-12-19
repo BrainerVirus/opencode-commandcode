@@ -128,7 +128,7 @@ Steps:
 2. If `commandCodeVersion` is unchanged, a published plugin still refreshes the API inventory and metadata on every scheduled run. This catches availability and `supported_endpoints` changes that can ship independently of the CLI bundle. If the current plugin version is unpublished and the CLI bundle is unchanged, wait for the release job (`release.yml`) instead of opening a catalog PR. `force=true` re-extracts in either case.
 3. Download tarball (reuse logic from `scripts/sync-models.ts --remote`).
 4. Extract models (required), filter to the provider-API callable ids, then run the **cost waterfall**:
-   - model catalog fail, availability request fail, or filtered count below floor → status `broken`, no artifact writes, no PR.
+   - model catalog fail, availability request fail, unparseable official pricing page, or filtered count below floor → status `broken`, no artifact writes, no PR.
    - CLI costs no longer exist in the bundle; fill gaps from official docs, then free SKUs ($0), then models.dev, then unmatched placeholder.
    - Record `costSources` on the manifest. `degraded` only if any model is still unmatched.
 5. Sanity floor: `modelCount >= max(20, floor(lastSuccessfulModelCount * 0.5))`. `lastSuccessfulModelCount` is `modelCount` from the last committed manifest with `status` `healthy` or `degraded`. Fail as `broken` if below. If no prior manifest, use `20`.

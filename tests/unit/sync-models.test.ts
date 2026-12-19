@@ -15,7 +15,7 @@ import {
 import { lastSuccessfulModelCount, meetsModelCountFloor } from "@/src/manifest.ts";
 import { ManifestSchema } from "@/src/schemas.ts";
 
-describe("official pricing fail-soft", () => {
+describe("official pricing fails hard", () => {
   test("an unparseable or empty page yields a warning instead of rows", () => {
     for (const html of ["", "<html><body>maintenance</body></html>"]) {
       const result = resolveOfficialPricing(html);
@@ -46,7 +46,9 @@ describe("official pricing fail-soft", () => {
         throw new Error("artifact-producing sync must not run");
       });
       expect(official.ok).toBe(false);
-      expect(await runOfficialPricingStep(official, sync, path)).toBe(false);
+      await expect(runOfficialPricingStep(official, sync, path)).rejects.toThrow(
+        /returned no parseable model rows/,
+      );
       expect(sync).not.toHaveBeenCalled();
       expect(readFileSync(path, "utf-8")).toBe(
         "# Sync\n> [!WARNING]\n> Official pricing page https://commandcode.ai/docs/resources/pricing-limits returned no parseable model rows; kept the previous models.json and manifest.json.\n\n",

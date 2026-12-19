@@ -107,7 +107,7 @@ The unavailable list is sorted by ID so repeated synchronization is deterministi
 - For a model with an official row, official rates and tiers replace every other cost source, and models.dev context tiers are not applied. Models without an official row keep the existing waterfall (official docs table, free SKU, models.dev, models.dev tiers).
 - Official cost rows are counted under `costSources.officialDocs`.
 
-If the page cannot be fetched or no `rows` array with at least two priced models parses, synchronization fails soft: it leaves `models.json`, `_version.txt`, and `manifest.json` untouched, exits zero, and logs a warning. When `$GITHUB_STEP_SUMMARY` is set, it also appends the warning to the GitHub Actions step summary. The previous committed artifacts remain the published catalog.
+If the page cannot be fetched or no `rows` array with at least two priced models parses, synchronization fails hard: it leaves `models.json`, `_version.txt`, and `manifest.json` untouched and exits non-zero, so CI routes the failure through the `catalog-break` issue path. It logs a warning and, when `$GITHUB_STEP_SUMMARY` is set, appends the warning to the GitHub Actions step summary. The previous committed artifacts remain the published catalog. The other sync fetches (provider inventory, client catalog, official docs, models.dev, CLI tarball) run in parallel before the pricing gate so a network stall does not serialize behind unrelated endpoints.
 
 ### Mutable OpenCode plugin packages
 
@@ -155,7 +155,7 @@ This preserves deterministic startup and offline use. Freshness is delivered by 
 - Official prices replace third-party tiers: `claude-sonnet-4-6` is flat 3/15 with no 200K tier, `gpt-5.5` is flat 5/30 with a 400K context, MiniMax M3 bills 0.3/1.2, and Qwen 3.7 Max has no 32K or 128K tier.
 - `gpt-5.5`'s models.dev input limit of 922,000 is capped at its 400,000-token context; positive limits below context are kept unchanged.
 - Live IDs without a CLI candidate are synthesized from the official row (for example `subquadratic/subq-savant-1.4` with a 4,194,304-token context and the free `recursive/flint-v1.1:free` and `reflection/beam-contributor:free` at $0) and listed in `manifest.review.apiOnly`.
-- An unparseable pricing page leaves generated artifacts unchanged, exits zero, and records a step-summary warning.
+- An unparseable pricing page leaves generated artifacts unchanged, exits non-zero, records a step-summary warning, and routes to the catalog-break path.
 - `bun run check` passes after generated artifacts are refreshed.
 
 ### OpenCode package refresh

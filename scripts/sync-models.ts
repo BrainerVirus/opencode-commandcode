@@ -209,8 +209,9 @@ export type OfficialPricingResult =
   | { ok: false; warning: string };
 
 /**
- * Parse the official pricing page. A missing or unparseable page is a soft
- * failure: the caller keeps the previous artifacts and reports the warning.
+ * Parse the official pricing page. A missing or unparseable page is a hard
+ * failure: sync exits non-zero so catalog-break reports it, and no artifact is
+ * written (the previous committed artifacts stay published).
  */
 export function resolveOfficialPricing(html: string): OfficialPricingResult {
   const rows = html ? parseOfficialPricingRows(html) : [];
@@ -239,7 +240,7 @@ export async function runOfficialPricingStep(
 ): Promise<boolean> {
   if (!official.ok) {
     appendStepSummaryWarning(official.warning, summaryPath);
-    return false;
+    throw new Error(official.warning);
   }
   console.log(`  Official model rows: ${official.rows.length}`);
   await sync(official.rows);
@@ -265,6 +266,7 @@ const MODELS_JSON = join(PROJECT_ROOT, "models.json");
 const VERSION_PATH = join(PROJECT_ROOT, "_version.txt");
 const MANIFEST_PATH = join(PROJECT_ROOT, "manifest.json");
 const PACKAGE_JSON = join(PROJECT_ROOT, "package.json");
+type FetchedBundle = { source: string; version: string };
 const NPM_REGISTRY_HOST = "registry.npmjs.org";
 const INTEGRITY_ALGORITHMS = ["sha512", "sha384", "sha256", "sha1"] as const;
 
@@ -316,7 +318,7 @@ export function verifyTarballIntegrity(buffer: Uint8Array, integrity: unknown): 
   }
 }
 
-async function fetchLatestBundle(): Promise<{ source: string; version: string }> {
+async function fetchLatestBundle(): Promise<FetchedBundle> {
   console.log(`Fetching latest ${NPM_PACKAGE} metadata...`);
   const metaResp = await fetchWithTimeout(`https://registry.npmjs.org/${NPM_PACKAGE}/latest`);
   if (!metaResp.ok) throw new Error(`npm registry returned ${metaResp.status}`);
@@ -366,35 +368,89 @@ async function fetchLatestBundle(): Promise<{ source: string; version: string }>
   }
 }
 
+type FetchOutcome<T> = { ok: true; value: T } | { ok: false; error: string };
+
+async function settleFetch<T>(promise: Promise<T>): Promise<FetchOutcome<T>> {
+  try {
+    return { ok: true, value: await promise };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : String(err) };
+  }
+}
+
 async function main() {
   const args = process.argv.slice(2);
   const forceRemote = args.includes("--remote");
 
-  console.log("Fetching callable model availability...");
-  const vendorModels = await fetchAvailabilityModels();
+  console.log("Fetching availability, client catalog, pricing, docs, models.dev and CLI bundle...");
+  const bundlePromise: Promise<FetchOutcome<FetchedBundle> | null> = forceRemote
+    ? settleFetch(fetchLatestBundle())
+    : Promise.resolve(null);
+  const [availability, client, pricingHtml, docsMd, modelsDevJson, prefetchedBundle] =
+    await Promise.all([
+      settleFetch(fetchAvailabilityModels()),
+      settleFetch(fetchClientCatalog()),
+      settleFetch(fetchOfficialPricingHtml()),
+      settleFetch(fetchOfficialModelsMarkdown()),
+      settleFetch(fetchModelsDevJson()),
+      bundlePromise,
+    ]);
+
+  if (!availability.ok) throw new Error(availability.error);
+  const vendorModels = availability.value;
   console.log(`  Callable models: ${vendorModels.length}`);
 
   let clientModels: ClientCatalogModel[] = [];
-  console.log("Fetching rich client catalog...");
-  try {
-    clientModels = await fetchClientCatalog();
+  if (client.ok) {
+    clientModels = client.value;
     console.log(`  Client catalog models: ${clientModels.length}`);
-  } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
-    console.log(`  Client catalog enrichment skipped: ${message}`);
+  } else {
+    console.log(`  Client catalog enrichment skipped: ${client.error}`);
   }
 
-  console.log("Fetching official pricing page...");
-  const official = resolveOfficialPricing(await fetchOfficialPricingHtml());
+  let modelsDevRows: ReturnType<typeof parseModelsDev> = [];
+  let modelsDevError: string | null = null;
+  if (modelsDevJson.ok) {
+    try {
+      modelsDevRows = parseModelsDev(modelsDevJson.value);
+    } catch (err) {
+      modelsDevError = err instanceof Error ? err.message : String(err);
+    }
+  } else {
+    modelsDevError = modelsDevJson.error;
+  }
+
+  const official = resolveOfficialPricing(pricingHtml.ok ? pricingHtml.value : "");
   await runOfficialPricingStep(official, (rows) =>
-    syncCatalog(vendorModels, rows, { forceRemote, clientModels }),
+    syncCatalog(vendorModels, rows, {
+      forceRemote,
+      clientModels,
+      docsMd: docsMd.ok ? docsMd.value : "",
+      modelsDevRows,
+      modelsDevError,
+      prefetchedBundle,
+    }),
   );
 }
 
 async function syncCatalog(
   vendorModels: ProviderModelMetadata[],
   officialRows: OfficialModelRow[],
-  { forceRemote, clientModels }: { forceRemote: boolean; clientModels: ClientCatalogModel[] },
+  {
+    forceRemote,
+    clientModels,
+    docsMd,
+    modelsDevRows,
+    modelsDevError,
+    prefetchedBundle,
+  }: {
+    forceRemote: boolean;
+    clientModels: ClientCatalogModel[];
+    docsMd: string;
+    modelsDevRows: ReturnType<typeof parseModelsDev>;
+    modelsDevError: string | null;
+    prefetchedBundle: FetchOutcome<FetchedBundle> | null;
+  },
 ) {
   const availableIds = vendorModels.map((model) => model.id);
   const vendorContextLengths = new Map<string, number>();
@@ -417,7 +473,13 @@ async function syncCatalog(
     console.log(`  Path: ${local.root}`);
     console.log(`  Models: ${candidates.length}`);
   } else {
-    const bundle = await fetchLatestBundle();
+    const bundle = prefetchedBundle
+      ? prefetchedBundle.ok
+        ? prefetchedBundle.value
+        : (() => {
+            throw new Error(prefetchedBundle.error);
+          })()
+      : await fetchLatestBundle();
     version = bundle.version;
     sourceLabel = `npm tarball v${version}`;
     console.log(`Read CLI bundle v${version} (${(bundle.source.length / 1024).toFixed(0)} KB)`);
@@ -468,7 +530,6 @@ async function syncCatalog(
   // models.dev fill every price, and the official pricing page overrides them.
   const cliIds = new Set<string>();
   const docIds = new Set<string>();
-  const docsMd = await fetchOfficialModelsMarkdown();
   if (docsMd) {
     const filled = applyDocCosts(entries, parseModelsTable(docsMd), cliIds, docIds);
     console.log(`  Applied official-docs costs to ${filled} models`);
@@ -483,15 +544,11 @@ async function syncCatalog(
 
   const thirdPartyIds = new Set<string>();
   const skipAfterFree = new Set([...priced, ...freeIds]);
-  let modelsDevRows: ReturnType<typeof parseModelsDev> = [];
-  try {
-    const modelsDevJson = await fetchModelsDevJson();
-    modelsDevRows = parseModelsDev(modelsDevJson);
+  if (modelsDevError) {
+    console.log(`  models.dev fill skipped: ${modelsDevError}`);
+  } else {
     const filled = applyModelsDevCosts(entries, modelsDevRows, skipAfterFree, thirdPartyIds);
     console.log(`  Applied models.dev costs to ${filled} models`);
-  } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
-    console.log(`  models.dev fill skipped: ${message}`);
   }
   const modalityFilled = applyModelsDevModalities(entries, modelsDevRows);
   console.log(`  Applied models.dev modalities to ${modalityFilled} models`);
