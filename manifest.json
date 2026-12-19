@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "generatedAt": "2026-12-19T06:01:16.705Z",
-  "pluginVersion": "0.13.25",
+  "pluginVersion": "0.13.26",
   "commandCodeVersion": "1.100.1",
   "commandCodeTarball": "https://registry.npmjs.org/command-code/-/command-code-1.100.1.tgz",
   "modelCount": 115,
