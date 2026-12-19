@@ -6,7 +6,7 @@
 
 [Command Code](https://commandcode.ai) API provider for [opencode](https://opencode.ai). Use Claude, GPT, Gemini, DeepSeek, Qwen, Kimi, GLM, MiniMax, Step, and other models through a single API key.
 
-This plugin is for Command Code accounts with Provider API access. GOAT is the live-tested baseline; other accounts can use models they're entitled to. The $1 Go plan's monthly allowance does not cover Provider API requests, but Go users can call the API with eligible free or purchased credits. The catalog follows the provider-wide model list, so a model appearing in OpenCode does not imply that every account can call it. See the [Go plan's API support](https://commandcode.ai/docs/plans/go#api-support) and [Provider API docs](https://commandcode.ai/docs/provider).
+This plugin is for Command Code accounts with Provider API access. GOAT is the live-tested baseline; other accounts can use models they're entitled to. The $1 Go plan has **no Provider API access** (requests fail with `403 upgrade_required`, even with purchased credits; Go works only in Command Code). The catalog follows the provider-wide model list, so a model appearing in OpenCode does not imply that every account can call it. See the [Go plan's API support](https://commandcode.ai/docs/plans/go#api-support) and [Provider API docs](https://commandcode.ai/docs/provider).
 
 This package keeps a **bundled** model catalog current via CI. You do **not** need a local `command-code` CLI. Catalog patches publish automatically after a green PR merges to `main`.
 
@@ -20,26 +20,29 @@ This package is based on **[FanFan4204/opencode-commandcode-provider](https://gi
 
 - Bundled `models.json` is the default runtime catalog (no local CLI scrape).
 - Requires **OpenCode V2**. The `setup()` plugin registers provider/model transforms and a key/env integration for `/connect` and `opencode auth login`; legacy OpenCode V1 support has been removed.
-- Validation at the boundaries via `src/schemas.ts` (zod): bundled `models.json` / `manifest.json` reads, provider availability payloads, and the plugin config file.
+- Validation at the boundaries via `src/schemas.ts` (zod): bundled `models.json` / `manifest.json` reads, provider availability and rich client-catalog payloads, and the plugin config file/options.
 - CLI cost extraction can fail without dropping models; official docs fill missing costs, remaining paid gaps use [models.dev](https://models.dev) as a reference price at sync time. Command Code free SKUs stay `$0`.
-- The Provider API accepts text and images only. The bundled catalog advertises image input only when the CLI catalog or a matching [models.dev](https://models.dev) entry lists it. It does not advertise audio, video, PDF, or other file inputs.
-- Reasoning effort **variants** on models that declare `reasoningEfforts`.
-- Release date, family, input limits, model status, vendor context limits, and matched context-price tiers flow through the bundled catalog into OpenCode V2's native release, family, input, status, and tier fields.
+- The Provider API accepts text and images only. Official Command Code capabilities are authoritative; the rich client catalog filters input modalities to text/image and never surfaces `file`, audio, video, or PDF inputs.
+- Reasoning effort **variants** are route-aware: Chat sends `reasoningEffort`, Anthropic Messages sends `thinking` + `effort`, and Responses includes `reasoningSummary: "auto"` + encrypted reasoning include.
+- Release date, family, input limits, model status, sampling-temperature capability (`capabilities.temperature`), vendor context limits, and matched context-price tiers flow through the bundled catalog into OpenCode V2's native fields. Official `deprecated`/capabilities and the dedicated `commandcode` models.dev provider win over third-party metadata collisions.
+- Sync-time enrichment from `GET /provider/v1/models?view=client` records per-model ZDR eligibility (`zdr`), allowed input modalities, reasoning efforts, and output limits when usable; it falls back cleanly to the existing sources when the endpoint shape is unavailable.
 - Rolling `(latest)` models whose official pricing page has one active matching dated row (`<base>-MMDD`, same rates/context/capabilities) display that snapshot name and release date — for example **DeepSeek V4.1 Flash 1214** — while keeping the stable Command Code wire ID and OpenCode config key. Distinct dated wire IDs (like `Qwen3.8-Max-0902` or `ling-3.1-flash-1019`) remain separate selectable models. Command Code exposes only one callable wire ID for a rolling alias, so the plugin does not invent a second selectable ID that could not be pinned.
 - Routing uses each model's `supported_endpoints`. Claude uses Anthropic Messages when advertised. Other models use Chat Completions whenever advertised, even if they also advertise Messages or Responses. Outside the Claude preference, Chat Completions is preferred whenever advertised; if only Messages and/or Responses are advertised, Messages is preferred when available, otherwise Responses. Without endpoint metadata, Claude defaults to Messages and other models default to Chat Completions. This keeps DeepSeek V4.1 Flash `#max` on the previously verified Chat Completions tool-call path. Claude Sonnet 4.6 returned `MODEL_NOT_IN_PLAN` on the tested GOAT account; entitled Claude access has not been live-verified. If an entitled model fails, please [open an issue](https://github.com/BrainerVirus/opencode-commandcode/issues) with the model ID and OpenCode version.
 - Quiet OpenCode startup (diagnostics go to `startup.json`, not stdout).
 - Free models show `(Free)` after their display name when all catalog prices are zero. Model IDs and routing stay unchanged; this is a name suffix, not a native desktop badge. Names that already end in `Free` or `(Free)` keep their existing label.
 - Session affinity on every Provider API request: the plugin registers a V2 `model.request` hook for `commandcode` that sends `CommandCode-Session-Id` using OpenCode's stable session affinity (required by Command Code from 2026-12-23).
-- Zero data retention on request: `CMD_ZDR=1` or `zdr: true` in the plugin config adds `x-cmd-zdr: 1` to every Command Code Provider API (`/provider/v1/*`) request.
+- Zero data retention on request: `CMD_ZDR=1` or `zdr: true` in the plugin config adds `x-cmd-zdr: 1` to every Command Code Provider API (`/provider/v1/*`) request and hides catalog models marked `zdr: false` unless you explicitly override with `x-cmd-zdr: 0`.
+- Provider compatibility sets `supportsPromptCacheKey: false` by default so OpenAI Responses routes do not send the undocumented `prompt_cache_key` body field; an explicit user compatibility override still wins.
+- Plugin options can be supplied via OpenCode's object-form plugin config (`plugins: [{ package, options }]`) with per-user file/env fallback; `COMMANDCODE_API_KEY` and `CMD_API_KEY` are both accepted env names for auto-connect.
 
 ## How it works
 
 For published plugin versions, the six-hour CI schedule extracts the latest `command-code` npm bundle and refreshes callable models plus endpoint metadata, even when the CLI version is unchanged. It opens a catalog PR only when generated artifacts change; at startup the plugin loads those artifacts and registers them with OpenCode — never the other way around.
 
 - **Extract + filter** — model entries (ids, names, reasoning, `inputModalities`, limits) are evaluated out of the minified CLI bundle (`src/catalog.ts`), then intersected with the callable IDs reported by the provider API.
-- **Metadata + costs merge** — vendor context length tightens only a fallback context limit, and missing endpoint metadata preserves the last known route data. models.dev contributes release date, family, input limit, status, vision metadata, and cost tiers when present; a resolved dated snapshot alias uses the dated models.dev row for its release date/family. Tier rows are accepted only when their base prices match this Command Code catalog. Base costs use CLI bundle → official Command Code docs → free SKUs (`$0`) → [models.dev](https://models.dev) reference prices → unmatched placeholder. Anything still unmatched marks the catalog `degraded`. This runs at sync time only; runtime never fetches metadata or prices.
-- **Artifacts** — `models.json` (the catalog), `_version.txt` (upstream version), `manifest.json` (counts, per-source cost stats, `healthy`/`degraded`/`broken` status).
-- **V2 registration** — uses `plugins`, OpenCode's native provider runtimes, provider/model transforms, and a `commandcode` integration with key and `COMMANDCODE_API_KEY` environment methods. It retains the Command Code wire model ID, exposes native tiered context pricing, and registers the `model.request` hook that adds `CommandCode-Session-Id` per session.
+- **Metadata + costs merge** — vendor context length tightens only a fallback context limit, and missing endpoint metadata preserves the last known route data. models.dev contributes release date, family, input limit, status, temperature capability, vision metadata, and cost tiers when present, preferring the `commandcode` provider and requiring consensus across conflicting third-party rows; a resolved dated snapshot alias uses the dated models.dev row for its release date/family. Tier rows are accepted only when their base prices match this Command Code catalog. The rich client catalog enriches usable fields, and official pricing rows are applied last for rates, context windows, capabilities, and deprecation status. Base costs use CLI bundle → official Command Code docs → free SKUs (`$0`) → [models.dev](https://models.dev) reference prices → unmatched placeholder. Anything still unmatched marks the catalog `degraded`. This runs at sync time only; runtime never fetches metadata or prices.
+- **Artifacts** — `models.json` (the catalog), `_version.txt` (upstream version), `manifest.json` (counts, per-source cost stats, dated-snapshot mapping, `healthy`/`degraded`/`broken` status).
+- **V2 registration** — uses `plugins`, OpenCode's native provider runtimes, provider/model transforms, and a `commandcode` integration with key and `COMMANDCODE_API_KEY`/`CMD_API_KEY` environment methods. It retains the Command Code wire model ID, exposes native tiered context pricing, sets provider compatibility defaults, and registers the `model.request` hook that adds `CommandCode-Session-Id` per session.
 - **Degraded/cache fallbacks** — a `degraded`/`broken` manifest sets the degraded flag with a reason; an unreadable bundled `models.json` falls back to the last-good cache; auth/connect still registers even with an empty catalog.
 
 ## Quick Start
@@ -51,6 +54,19 @@ OpenCode V2 only:
 ```json
 {
   "plugins": ["@brainervirus/opencode-commandcode"]
+}
+```
+
+Project-scoped plugin options can use OpenCode's object form instead:
+
+```json
+{
+  "plugins": [
+    {
+      "package": "@brainervirus/opencode-commandcode",
+      "options": { "zdr": true, "sessionIdHeader": false }
+    }
+  ]
 }
 ```
 
@@ -66,7 +82,7 @@ On OpenCode V2 the plugin registers the `commandcode` provider, its models, the 
 
 ### 3. Connect
 
-Set `COMMANDCODE_API_KEY`, or connect interactively. OpenCode V2 registers key and environment methods for `/connect` and `opencode auth login commandcode`. It uses OpenCode's automatic provider activation and preserves an explicit activation setting. Connect before running a model; an explicit run while disconnected still returns an authorization error from the API.
+Set `COMMANDCODE_API_KEY` or `CMD_API_KEY`, or connect interactively. OpenCode V2 registers key and environment methods for `/connect` and `opencode auth login commandcode`. It uses OpenCode's automatic provider activation and preserves an explicit activation setting. Connect before running a model; an explicit run while disconnected still returns an authorization error from the API.
 
 ### 4. Select a model
 
@@ -76,17 +92,19 @@ Set `COMMANDCODE_API_KEY`, or connect interactively. OpenCode V2 registers key a
 
 Catalog patches ship in new npm releases. OpenCode loads the version in its package cache; an update must be applied through the host before the new catalog appears. If a new model is missing after an announced sync, check the installed package version, apply the update, and restart OpenCode.
 
-## Plugin config file
+## Plugin config
 
-Optional, `~/.config/opencode/opencode-commandcode.json` (legacy fallback name `commandcode-go-opencode-provider.json` still loads). Unknown keys are ignored; every field has a default, and an invalid field falls back on its own without discarding the valid ones (an invalid `zdr` value keeps ZDR on).
+Plugin options can be supplied through OpenCode's object-form plugin config (`plugins: [{ package, options }]`) or the per-user file `~/.config/opencode/opencode-commandcode.json` (legacy fallback name `commandcode-go-opencode-provider.json` still loads); object-form options override the file, which overrides defaults. Unknown keys are ignored; every field has a default, and an invalid field falls back on its own without discarding the valid ones (an invalid `zdr` or `sessionIdHeader` value keeps that feature on).
 
 | Key | Default | Effect |
 |---|---|---|
 | `commandCodePackagePath` | `""` | Maintainer override: extract the catalog from a local `command-code` checkout instead of the bundle. Same as env `COMMANDCODE_PACKAGE_PATH`. |
 | `debugStartupLogs` | `false` | Also mirror the startup summary to stderr. Default is quiet (`startup.json` only). |
 | `disableModelSync` | `false` | Accepted for forward compatibility; currently has no effect. |
-| `zdr` | `false` | Send `x-cmd-zdr: 1` on every Provider API request (zero data retention). Same as env `CMD_ZDR=1`. A present but invalid value (e.g. the string `"true"`) counts as on. |
+| `zdr` | `false` | Send `x-cmd-zdr: 1` on every Provider API request (zero data retention) and hide models whose ZDR capability is `false`. Same as env `CMD_ZDR=1`. A present but invalid value (e.g. the string `"true"`) counts as on. |
 | `sessionIdHeader` | `true` | Send `CommandCode-Session-Id` on every Provider API request using OpenCode's stable session affinity. Set `false` only when a proxy or transport already supplies the header; a present but invalid value fails safe to on. |
+
+Useful OpenCode config overrides layered after plugin defaults: `providers.commandcode.settings.{timeout,headerTimeout,chunkTimeout}`, per-model `variants`, `body`, `compatibility`, and `providers.commandcode.headers["x-cmd-zdr"] = "0"` to opt out of ZDR routing. To restore ZDR-filtered models safely, disable plugin ZDR (`zdr: false` and unset `CMD_ZDR`).
 
 ## Session ID and prompt caching
 
@@ -126,7 +144,10 @@ Behavior to expect from the API: when set, requests route only through ZDR-capab
 **fails with `422 cmd_zdr_no_providers`** instead of falling back to a non-ZDR provider. Free models are not ZDR-routed;
 choose a model with ZDR coverage rather than relying on a `(Free)` SKU for ZDR. ZDR can change which upstream
 serves a request, so it may cost more. The header is sent on the Chat Completions, Messages, and Responses routes alike;
-live verification so far covers Chat Completions only.
+live verification so far covers Chat Completions only. When ZDR is active and no explicit `x-cmd-zdr: 0` header is
+configured, the plugin omits catalog models marked `zdr: false` (for example Claude Fable 5/5.1, 4 free SKUs, DeepSeek
+V4.1 Flash Fast, MiniMax M3, Qwen 3.8 Max 0902) from the registered provider so they cannot be selected into a guaranteed
+`422`; disable plugin ZDR (`zdr: false` and unset `CMD_ZDR`) to restore the full catalog. An explicit `x-cmd-zdr: 0` provider header still wins for the outgoing request header when it is visible to setup.
 
 The programmatic SDK factory (`createCommandCode`) calls `/alpha/generate`, which the ZDR documentation does not cover,
 so it fails closed: with ZDR requested (`CMD_ZDR` on, or an `x-cmd-zdr: 1` header in any casing),
@@ -142,6 +163,13 @@ COMMANDCODE_API_KEY=... bun run test:integration
 ## Optional local CLI override
 
 Maintainers only. OpenCode will scrape a local `command-code` install when `COMMANDCODE_PACKAGE_PATH` or `commandCodePackagePath` in `~/.config/opencode/opencode-commandcode.json` is set.
+
+## Provider API notes and constraints
+
+- Only text and image input parts are accepted; audio, file, and document parts are rejected.
+- Requests are capped at 32 MiB; `/messages` can return `503 overloaded_error`; common errors include `400 unsupported_model`, `403 upgrade_required` (Go plan), `403 model_region_unavailable` / `content_policy_refused` / `upstream_refused`, and `422 cmd_zdr_no_providers`.
+- Pricing shown by OpenCode uses the headline/off-peak rates; DeepSeek models have weekday peak windows (01–04 and 06–10 UTC) where the listed API rate can be higher.
+- The programmatic `createCommandCode` SDK factory still targets `/alpha/generate` and is separate from the V2 Provider API plugin path.
 
 ## Reporting a problem
 

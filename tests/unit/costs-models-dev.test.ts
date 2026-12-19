@@ -203,6 +203,160 @@ describe("applyModelsDevMetadata", () => {
     expect(entry.family).toBe("deepseek-flash");
   });
 
+  test("prefers the commandcode provider over alphabetically earlier collisions", () => {
+    const rows = parseModelsDev(
+      JSON.stringify({
+        baseten: {
+          models: {
+            "given/model": {
+              id: "given/model",
+              name: "Given Model",
+              family: "wrong",
+              release_date: "2020-01-01",
+              status: "deprecated",
+              temperature: false,
+              attachment: true,
+              modalities: { input: ["text", "image"], output: ["text"] },
+            },
+          },
+        },
+        commandcode: {
+          models: {
+            "given/model": {
+              id: "given/model",
+              name: "Given Model",
+              family: "right",
+              release_date: "2026-12-14",
+              status: "alpha",
+              temperature: true,
+              attachment: false,
+              modalities: { input: ["text"], output: ["text"] },
+            },
+          },
+        },
+      }),
+    );
+    const entry = model({
+      id: "given/model",
+      name: "Given Model",
+      status: "deprecated",
+      attachment: false,
+      modalities: { input: ["text"], output: ["text"] },
+    });
+    expect(applyModelsDevMetadata([entry], rows)).toBe(1);
+    expect(applyModelsDevModalities([entry], rows)).toBe(0);
+    expect(entry).toMatchObject({
+      family: "right",
+      release_date: "2026-12-14",
+      status: "alpha",
+      temperature: true,
+      attachment: false,
+      modalities: { input: ["text"], output: ["text"] },
+    });
+  });
+
+  test("falls back to third-party consensus when the commandcode row omits a field", () => {
+    const rows = parseModelsDev(
+      JSON.stringify({
+        alpha: {
+          models: {
+            "given/model": {
+              id: "given/model",
+              name: "Given Model",
+              family: "fallback-family",
+              release_date: "2026-04-04",
+              temperature: false,
+              limit: { input: 400000 },
+            },
+          },
+        },
+        beta: {
+          models: {
+            "given/model": {
+              id: "given/model",
+              name: "Given Model",
+              family: "fallback-family",
+              release_date: "2026-04-04",
+              temperature: false,
+              limit: { input: 400000 },
+            },
+          },
+        },
+        commandcode: {
+          models: {
+            "given/model": { id: "given/model", name: "Given Model" },
+          },
+        },
+      }),
+    );
+    const entry = model({
+      id: "given/model",
+      name: "Given Model",
+      limit: { context: 400000, output: 65536 },
+    });
+    expect(applyModelsDevMetadata([entry], rows)).toBe(1);
+    expect(entry).toMatchObject({
+      family: "fallback-family",
+      release_date: "2026-04-04",
+      temperature: false,
+      limit: { context: 400000, input: 400000, output: 65536 },
+    });
+  });
+
+  test("requires consensus across conflicting third-party rows", () => {
+    const rows = parseModelsDev(
+      JSON.stringify({
+        alpha: {
+          models: {
+            "given/conflict": {
+              id: "given/conflict",
+              name: "Conflict",
+              family: "one",
+              release_date: "2026-01-01",
+              temperature: true,
+            },
+            "given/agree": {
+              id: "given/agree",
+              name: "Agree",
+              family: "shared",
+              release_date: "2026-02-02",
+              temperature: true,
+            },
+          },
+        },
+        beta: {
+          models: {
+            "given/conflict": {
+              id: "given/conflict",
+              name: "Conflict",
+              family: "two",
+              release_date: "2026-03-03",
+              temperature: false,
+            },
+            "given/agree": {
+              id: "given/agree",
+              name: "Agree",
+              family: "shared",
+              release_date: "2026-02-02",
+              temperature: true,
+            },
+          },
+        },
+      }),
+    );
+    const conflict = model({ id: "given/conflict", name: "Conflict" });
+    const agree = model({ id: "given/agree", name: "Agree" });
+    applyModelsDevMetadata([conflict, agree], rows);
+    expect(conflict.family).toBeUndefined();
+    expect(conflict.release_date).toBeUndefined();
+    expect(conflict.temperature).toBeUndefined();
+    expect(agree).toMatchObject({
+      family: "shared",
+      release_date: "2026-02-02",
+      temperature: true,
+    });
+  });
+
   test("applies present fields and preserves known values missing from a partial response", () => {
     const rows = parseModelsDev(
       JSON.stringify({
@@ -229,7 +383,11 @@ describe("applyModelsDevMetadata", () => {
         },
       }),
     );
-    expect(rows.find((row) => row.id === "invalid")).toEqual({ id: "invalid", name: "Invalid" });
+    expect(rows.find((row) => row.id === "invalid")).toEqual({
+      id: "invalid",
+      name: "Invalid",
+      provider: "provider",
+    });
 
     const models = [
       model({

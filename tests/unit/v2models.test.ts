@@ -57,11 +57,78 @@ test("toV2Model maps a catalog entry to V2 capabilities/cost/limit", () => {
   expect(m.cost).toEqual([{ input: 3, output: 15, cache: { read: 0.3, write: 3.75 } }]);
   expect(m.limit).toEqual({ context: 200000, output: 16000 });
   expect(m.variants).toEqual([
-    { id: "low", settings: { reasoningEffort: "low" } },
-    { id: "high", settings: { reasoningEffort: "high" } },
+    {
+      id: "low",
+      settings: {
+        thinking: { type: "adaptive", display: "summarized" },
+        effort: "low",
+      },
+    },
+    {
+      id: "high",
+      settings: {
+        thinking: { type: "adaptive", display: "summarized" },
+        effort: "high",
+      },
+    },
   ]);
   expect(m.status).toBe("active");
   expect(m.enabled).toBe(true);
+});
+
+test("V2 emits route-aware variant settings for Chat, Responses and Messages", () => {
+  const chat = toV2Model({
+    ...base,
+    id: "deepseek/deepseek-v4.1-flash",
+    supported_endpoints: ["/chat/completions"],
+    reasoningEfforts: ["off", "high"],
+  });
+  expect(chat.variants).toEqual([
+    { id: "off", settings: { reasoningEffort: "off" } },
+    { id: "high", settings: { reasoningEffort: "high" } },
+  ]);
+
+  const responses = toV2Model({
+    ...base,
+    id: "vendor/responses-only",
+    supported_endpoints: ["/responses"],
+    reasoningEfforts: ["high"],
+  });
+  expect(responses.variants).toEqual([
+    {
+      id: "high",
+      settings: {
+        reasoningEffort: "high",
+        reasoningSummary: "auto",
+        include: ["reasoning.encrypted_content"],
+      },
+    },
+  ]);
+
+  const messages = toV2Model({
+    ...base,
+    reasoningEfforts: ["off", "high"],
+  });
+  expect(messages.variants).toEqual([
+    { id: "off", settings: { thinking: { type: "disabled" } } },
+    {
+      id: "high",
+      settings: {
+        thinking: { type: "adaptive", display: "summarized" },
+        effort: "high",
+      },
+    },
+  ]);
+});
+
+test.each([true, false])("V2 maps capabilities.temperature %s", (temperature) => {
+  expect(toV2Model({ ...base, temperature }).capabilities.temperature).toBe(temperature);
+});
+
+test("V2 omits capabilities.temperature when unknown and accepts alpha status", () => {
+  const model = toV2Model({ ...base, status: "alpha" });
+  expect(model.capabilities).not.toHaveProperty("temperature");
+  expect(model.status).toBe("alpha");
 });
 
 test("toV2Model keeps short UI id and full Command Code wire modelID", () => {

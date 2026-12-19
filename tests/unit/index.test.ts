@@ -5,7 +5,9 @@ import { makeCallOptions, mockFetchTrack } from "@/tests/helpers/mocks.js";
 let originalEnv: Record<string, string | undefined> = {};
 beforeAll(() => {
   originalEnv.COMMANDCODE_API_KEY = process.env.COMMANDCODE_API_KEY;
+  originalEnv.CMD_API_KEY = process.env.CMD_API_KEY;
   delete process.env.COMMANDCODE_API_KEY;
+  delete process.env.CMD_API_KEY;
   // A developer's CMD_ZDR=1 would make every languageModel() call fail closed.
   originalEnv.CMD_ZDR = process.env.CMD_ZDR;
   delete process.env.CMD_ZDR;
@@ -13,6 +15,7 @@ beforeAll(() => {
 afterAll(() => {
   if (originalEnv.COMMANDCODE_API_KEY)
     process.env.COMMANDCODE_API_KEY = originalEnv.COMMANDCODE_API_KEY;
+  if (originalEnv.CMD_API_KEY) process.env.CMD_API_KEY = originalEnv.CMD_API_KEY;
   if (originalEnv.CMD_ZDR !== undefined) process.env.CMD_ZDR = originalEnv.CMD_ZDR;
 });
 

@@ -41,7 +41,9 @@ export const ModelEntrySchema = z.strictObject({
   family: z.string().min(1).optional(),
   supported_endpoints: z.array(z.string().min(1)).optional(),
   release_date: z.iso.date().optional(),
-  status: z.enum(["active", "beta", "deprecated"]).optional(),
+  status: z.enum(["alpha", "active", "beta", "deprecated"]).optional(),
+  temperature: z.boolean().optional(),
+  zdr: z.boolean().optional(),
   attachment: z.boolean().optional(),
   modalities: z
     .strictObject({
@@ -133,6 +135,39 @@ export const AvailabilityPayloadSchema = z
         return;
       }
       seen.add(item.id);
+    }
+  });
+
+/** One visible/hidden model object from `GET /provider/v1/models?view=client`. */
+export const ClientCatalogModelSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1).optional().catch(undefined),
+  hidden: z.boolean().optional().catch(undefined),
+  zdr: z.boolean().optional().catch(undefined),
+  inputModalities: z.array(z.string().min(1)).optional().catch(undefined),
+  reasoningEfforts: z.array(z.string().min(1)).nullable().optional().catch(undefined),
+  maxOutputTokens: z.number().int().positive().nullable().optional().catch(undefined),
+  context_length: z.number().int().positive().optional().catch(undefined),
+});
+
+/**
+ * Rich client catalog (`GET /provider/v1/models?view=client`). Kept lenient
+ * about extra fields and per-field invalid values; a payload needs schema v1
+ * and at least one model with unique ids to be usable for enrichment.
+ */
+export const ClientCatalogPayloadSchema = z
+  .object({
+    schemaVersion: z.literal(1),
+    data: z.array(ClientCatalogModelSchema).min(1),
+  })
+  .superRefine((payload, ctx) => {
+    const seen = new Set<string>();
+    for (const model of payload.data) {
+      if (seen.has(model.id)) {
+        ctx.addIssue({ code: "custom", message: `duplicate client catalog id: ${model.id}` });
+        return;
+      }
+      seen.add(model.id);
     }
   });
 

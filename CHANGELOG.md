@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Route-aware reasoning variants: Chat uses `reasoningEffort`, Claude Messages uses `thinking` + `effort`, and Responses adds `reasoningSummary: "auto"` + encrypted reasoning include.
+- Map `capabilities.temperature` from models.dev so OpenCode drops unsupported sampling temperature; widen status for `alpha`.
+- Accept `CMD_API_KEY` alongside `COMMANDCODE_API_KEY` for auto-connect, and read plugin options from OpenCode object-form plugin options (`ctx.options`) with file/env fallback.
+- Use sync-time `GET /provider/v1/models?view=client` enrichment for per-model ZDR eligibility, input modalities (text/image only), reasoning efforts, and output limits; hide `zdr: false` models when ZDR routing is active unless explicitly overridden.
+- Set provider compatibility `supportsPromptCacheKey: false` by default (preserving explicit user overrides) so Responses does not send undocumented `prompt_cache_key`.
+- Label the plugin integration as "Command Code" and document OpenCode config overrides and Provider API constraints.
+
+### Fixed
+
+- Prefer models.dev's dedicated `commandcode` provider and require consensus across conflicting third-party rows, with official pricing capabilities/status authoritative; removes false deprecation/image capability on GLM-5.2/GLM-5.2-Fast.
+- Correct README/spec Go-plan wording: Go has no Provider API access even with credits (`403 upgrade_required`).
+
 ## [1.1.0] - 2026-12-19
 
 ### Added

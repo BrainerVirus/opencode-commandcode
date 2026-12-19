@@ -11,7 +11,7 @@ import { generateV2Models } from "./src/v2models.js";
 import { catalogPaths } from "./src/paths.js";
 import { ManifestSchema, ModelEntrySchema, PluginFileConfigSchema } from "./src/schemas.js";
 import { applySessionIdHeader } from "./src/session.js";
-import { withZdrHeaders, zdrEnabled } from "./src/zdr.js";
+import { findZdrHeader, withZdrHeaders, zdrEnabled, zdrFromEnvValue } from "./src/zdr.js";
 
 const { models: MODELS_PATH, manifest: MANIFEST_PATH, version: VERSION_PATH } = catalogPaths();
 
@@ -22,20 +22,40 @@ const PROVIDER_API_BASE_URL = "https://api.commandcode.ai/provider/v1";
 
 type PluginFileConfig = z.infer<typeof PluginFileConfigSchema>;
 
-function loadPluginConfig(deps: EnvDeps = liveEnv): PluginFileConfig {
+function recordValue(value: unknown): Record<string, unknown> | undefined {
+  return typeof value === "object" && value !== null && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : undefined;
+}
+
+/**
+ * Plugin config precedence: OpenCode object-form `plugins[].options` overrides
+ * the per-user JSON file, which overrides schema defaults. Unknown keys are
+ * stripped and each field keeps the lenient/fail-safe schema behavior.
+ */
+function loadPluginConfig(deps: EnvDeps = liveEnv, options?: unknown): PluginFileConfig {
   const dir = join(deps.homedir(), ".config", "opencode");
   const configPath = [
     join(dir, "opencode-commandcode.json"),
     join(dir, "commandcode-go-opencode-provider.json"),
   ].find((p) => existsSync(p));
-  if (!configPath) return PluginFileConfigSchema.parse({});
-  let raw: unknown = {};
-  try {
-    raw = JSON.parse(readFileSync(configPath, "utf-8")) as unknown;
-  } catch {
-    raw = {};
+  let fileRaw: Record<string, unknown> = {};
+  if (configPath) {
+    try {
+      const raw = JSON.parse(readFileSync(configPath, "utf-8")) as unknown;
+      fileRaw = recordValue(raw) ?? {};
+    } catch {
+      fileRaw = {};
+    }
   }
-  const parsed = PluginFileConfigSchema.safeParse(raw);
+  const optionRaw = recordValue(options);
+  const merged: Record<string, unknown> = { ...fileRaw };
+  if (optionRaw) {
+    for (const [key, value] of Object.entries(optionRaw)) {
+      if (value !== undefined) merged[key] = value;
+    }
+  }
+  const parsed = PluginFileConfigSchema.safeParse(merged);
   return parsed.success ? parsed.data : PluginFileConfigSchema.parse({});
 }
 
@@ -112,8 +132,8 @@ export type CatalogLoad = {
   degradedReason: string | null;
 };
 
-export function loadCatalogEntries(deps: EnvDeps = liveEnv): CatalogLoad {
-  const pluginCfg = loadPluginConfig(deps);
+export function loadCatalogEntries(deps: EnvDeps = liveEnv, options?: unknown): CatalogLoad {
+  const pluginCfg = loadPluginConfig(deps, options);
   const override =
     pluginCfg.commandCodePackagePath?.trim() ||
     deps.getEnv("COMMANDCODE_PACKAGE_PATH")?.trim() ||
@@ -224,16 +244,22 @@ function persistCatalogSideEffects(
 
 /** V2 setup: provider inventory, models, API-key integration, and per-session request headers. */
 async function setup(ctx: any): Promise<void> {
-  const pluginCfg = loadPluginConfig();
+  const pluginCfg = loadPluginConfig(liveEnv, ctx?.options);
   const debug = pluginCfg.debugStartupLogs === true;
   const zdr = zdrEnabled(pluginCfg);
   const sessionIdHeader = pluginCfg.sessionIdHeader !== false;
-  const load = loadCatalogEntries();
+  const load = loadCatalogEntries(liveEnv, ctx?.options);
   persistCatalogSideEffects(load, debug);
   const v2models = generateV2Models(load.models);
+  const v2modelsZdrSafe = generateV2Models(load.models.filter((model) => model.zdr !== false));
 
   await ctx.provider.transform((editor: any) => {
     const existing = editor.get("commandcode");
+    // An explicit user x-cmd-zdr: 0 override (preserved below) means requests
+    // are not ZDR-routed, so keep the full catalog visible in that case.
+    const userZdr = findZdrHeader(existing?.headers);
+    const zdrActive = zdr && (userZdr === undefined || zdrFromEnvValue(String(userZdr)));
+    const modelsForProvider = zdrActive ? v2modelsZdrSafe : v2models;
     if (!existing) {
       editor.add({
         info: {
@@ -241,8 +267,8 @@ async function setup(ctx: any): Promise<void> {
           name: "Command Code",
           activation: "auto",
           integrationID: "commandcode",
-          env: ["COMMANDCODE_API_KEY"],
           package: V2_PROVIDER_PACKAGE,
+          compatibility: { supportsPromptCacheKey: false },
           // Provider headers reach every model of the provider, including the
           // Messages/Responses package a model may select instead of the default.
           ...(zdr ? { headers: withZdrHeaders(undefined, true) } : {}),
@@ -250,7 +276,7 @@ async function setup(ctx: any): Promise<void> {
             baseURL: PROVIDER_API_BASE_URL,
           },
         },
-        models: v2models,
+        models: modelsForProvider,
       });
       return;
     }
@@ -258,24 +284,34 @@ async function setup(ctx: any): Promise<void> {
       provider.name = provider.name ?? "Command Code";
       provider.activation = provider.activation ?? "auto";
       provider.integrationID = provider.integrationID ?? "commandcode";
-      provider.env = provider.env ?? ["COMMANDCODE_API_KEY"];
+      provider.compatibility = {
+        supportsPromptCacheKey: false,
+        ...recordValue(provider.compatibility),
+      };
       if (zdr) provider.headers = withZdrHeaders(provider.headers, true);
       provider.settings = provider.settings ?? {};
       if (typeof provider.settings === "object") {
         if (!provider.settings.baseURL) provider.settings.baseURL = PROVIDER_API_BASE_URL;
       }
     });
-    editor.models.set("commandcode", v2models);
+    editor.models.set("commandcode", modelsForProvider);
   });
 
   await ctx.integration.transform((editor: any) => {
+    if (typeof editor.update === "function") {
+      editor.update("commandcode", (integration: any) => {
+        if (!integration.name || integration.name === "commandcode") {
+          integration.name = "Command Code";
+        }
+      });
+    }
     editor.method.update({
       integrationID: "commandcode",
       method: { type: "key", label: "API Key" },
     });
     editor.method.update({
       integrationID: "commandcode",
-      method: { type: "env", names: ["COMMANDCODE_API_KEY"] },
+      method: { type: "env", names: ["COMMANDCODE_API_KEY", "CMD_API_KEY"] },
     });
   });
 

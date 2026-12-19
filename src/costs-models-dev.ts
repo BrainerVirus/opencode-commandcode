@@ -23,12 +23,14 @@ export type ModelsDevCost = ModelsDevPrice & {
 export type ModelsDevRow = {
   id: string;
   name: string;
+  provider?: string;
   cost?: ModelsDevCost;
   attachment?: boolean;
   modalities?: { input: string[]; output: string[] };
   family?: string;
   release_date?: string;
-  status?: "beta" | "deprecated";
+  status?: "alpha" | "beta" | "deprecated";
+  temperature?: boolean;
   limit?: { input?: number };
 };
 
@@ -46,6 +48,7 @@ type ModelsDevModel = {
   family?: string;
   release_date?: string;
   status?: string;
+  temperature?: boolean;
   limit?: { input?: number };
 };
 
@@ -68,7 +71,7 @@ export function parseModelsDev(json: string): ModelsDevRow[] {
     const models = data[provider]?.models ?? {};
     for (const model of Object.values(models)) {
       if (!model?.id) continue;
-      const row: ModelsDevRow = { id: model.id, name: model.name ?? model.id };
+      const row: ModelsDevRow = { id: model.id, name: model.name ?? model.id, provider };
       const baseCost = parsePrice(model.cost);
       if (baseCost) {
         const cost: ModelsDevCost = baseCost;
@@ -109,7 +112,10 @@ export function parseModelsDev(json: string): ModelsDevRow[] {
           row.release_date = model.release_date;
         }
       }
-      if (model.status === "beta" || model.status === "deprecated") row.status = model.status;
+      if (model.status === "alpha" || model.status === "beta" || model.status === "deprecated") {
+        row.status = model.status;
+      }
+      if (typeof model.temperature === "boolean") row.temperature = model.temperature;
       if (
         typeof model.limit?.input === "number" &&
         Number.isInteger(model.limit.input) &&
@@ -144,9 +150,9 @@ function parsePrice(value: ModelsDevPriceInput | undefined): ModelsDevPrice | un
 }
 
 function indexRows(rows: ModelsDevRow[]) {
-  const byId = new Map<string, ModelsDevRow>();
-  const bySegment = new Map<string, ModelsDevRow>();
-  const byName = new Map<string, ModelsDevRow>();
+  const byId = new Map<string, ModelsDevRow[]>();
+  const bySegment = new Map<string, ModelsDevRow[]>();
+  const byName = new Map<string, ModelsDevRow[]>();
   const tiersById = new Map<string, ModelsDevRow[]>();
   const tiersBySegment = new Map<string, ModelsDevRow[]>();
   const tiersByName = new Map<string, ModelsDevRow[]>();
@@ -157,11 +163,11 @@ function indexRows(rows: ModelsDevRow[]) {
   };
   for (const row of rows) {
     const idKey = row.id.toLowerCase();
-    if (!byId.has(idKey)) byId.set(idKey, row);
+    add(byId, idKey, row);
     const segment = lastSegment(row.id).toLowerCase();
-    if (!bySegment.has(segment)) bySegment.set(segment, row);
+    add(bySegment, segment, row);
     const nameKey = row.name.toLowerCase();
-    if (!byName.has(nameKey)) byName.set(nameKey, row);
+    add(byName, nameKey, row);
     if (row.cost?.tiers?.length || row.cost?.context_over_200k) {
       add(tiersById, idKey, row);
       add(tiersBySegment, segment, row);
@@ -171,12 +177,80 @@ function indexRows(rows: ModelsDevRow[]) {
   return { byId, bySegment, byName, tiersById, tiersBySegment, tiersByName };
 }
 
-function findRow(model: ModelEntry, index: ReturnType<typeof indexRows>): ModelsDevRow | undefined {
-  return (
-    index.byId.get(model.id.toLowerCase()) ??
-    index.bySegment.get(lastSegment(model.id).toLowerCase()) ??
-    index.byName.get(model.name.toLowerCase())
+/**
+ * Candidate rows for a model at the first matching key tier (exact id, then
+ * segment, then name). Provider preference is applied per field so Command
+ * Code's own models.dev row wins without losing fields only third-party rows
+ * populate (e.g. input limits).
+ */
+function candidateRows(model: ModelEntry, index: ReturnType<typeof indexRows>): ModelsDevRow[] {
+  const seen = new Set<ModelsDevRow>();
+  const collect = (groups: Array<ModelsDevRow[] | undefined>) => {
+    for (const group of groups) {
+      for (const row of group ?? []) {
+        if (seen.has(row)) continue;
+        seen.add(row);
+      }
+    }
+  };
+  const byIdAndSegment = [
+    ...(index.byId.get(model.id.toLowerCase()) ?? []),
+    ...(index.bySegment.get(lastSegment(model.id).toLowerCase()) ?? []),
+  ];
+  if (byIdAndSegment.length > 0) {
+    collect([byIdAndSegment]);
+    return [...seen];
+  }
+  collect([index.byName.get(model.name.toLowerCase())]);
+  return [...seen];
+}
+
+function preferCommandCode(rows: ModelsDevRow[]): ModelsDevRow[] {
+  const own = rows.filter((row) => row.provider === "commandcode");
+  return own.length ? own : rows;
+}
+
+function fieldValue<T>(
+  rows: ModelsDevRow[],
+  pick: (row: ModelsDevRow) => T | undefined,
+  fallbackOnMissing = true,
+): T | undefined {
+  const own = rows.filter((row) => row.provider === "commandcode");
+  if (own.length > 0) {
+    const ownValue = consensus(own, pick);
+    if (ownValue !== undefined) return ownValue;
+    if (!fallbackOnMissing) return undefined;
+  }
+  return consensus(
+    rows.filter((row) => row.provider !== "commandcode"),
+    pick,
   );
+}
+
+function findRow(model: ModelEntry, index: ReturnType<typeof indexRows>): ModelsDevRow | undefined {
+  return preferCommandCode(candidateRows(model, index))[0];
+}
+
+function consensus<T>(
+  rows: ModelsDevRow[],
+  pick: (row: ModelsDevRow) => T | undefined,
+): T | undefined {
+  const counts = new Map<string, { value: T; count: number }>();
+  let total = 0;
+  for (const row of rows) {
+    const next = pick(row);
+    if (next === undefined) continue;
+    total++;
+    const key = JSON.stringify(next);
+    const found = counts.get(key);
+    if (found) found.count++;
+    else counts.set(key, { value: next, count: 1 });
+  }
+  if (total === 0) return undefined;
+  if (counts.size === 1) return [...counts.values()][0]!.value;
+  const ranked = [...counts.values()].sort((a, b) => b.count - a.count);
+  // Accept a strict majority only; split/conflicting third-party values stay unknown.
+  return ranked[0]!.count * 2 > total ? ranked[0]!.value : undefined;
 }
 
 function findSnapshotRow(
@@ -184,11 +258,15 @@ function findSnapshotRow(
   index: ReturnType<typeof indexRows>,
 ): ModelsDevRow | undefined {
   const key = snapshotId.toLowerCase();
-  return (
-    index.bySegment.get(lastSegment(snapshotId).toLowerCase()) ??
-    index.byId.get(key) ??
-    index.byName.get(key)
-  );
+  for (const rows of [
+    index.bySegment.get(lastSegment(snapshotId).toLowerCase()),
+    index.byId.get(key),
+    index.byName.get(key),
+  ]) {
+    if (!rows?.length) continue;
+    return preferCommandCode(rows)[0];
+  }
+  return undefined;
 }
 
 export function applyFreeCosts(
@@ -210,10 +288,16 @@ export function applyModelsDevModalities(models: ModelEntry[], rows: ModelsDevRo
   const index = indexRows(rows);
   let filled = 0;
   for (const model of models) {
-    const reference = findRow(model, index)?.modalities;
+    const matched = candidateRows(model, index);
+    const referenceInput = fieldValue(matched, (row) => row.modalities?.input);
+    const referenceOutput = fieldValue(matched, (row) => row.modalities?.output);
+    const reference =
+      referenceInput || referenceOutput
+        ? { input: referenceInput, output: referenceOutput }
+        : undefined;
     const current = model.modalities;
     const cliVision = current?.input.includes("image") ?? false;
-    const referenceVision = reference?.input.includes("image") ?? false;
+    const referenceVision = reference?.input?.includes("image") ?? false;
     const vision = cliVision || referenceVision;
     // The Provider API only accepts text and image inputs.
     model.modalities = {
@@ -235,23 +319,32 @@ export function applyModelsDevMetadata(
   let filled = 0;
   for (const model of models) {
     const snapshotId = snapshotIds?.get(model.id);
-    const row =
-      (snapshotId ? findSnapshotRow(snapshotId, index) : undefined) ?? findRow(model, index);
-    if (!row) continue;
+    const snapshot = snapshotId ? findSnapshotRow(snapshotId, index) : undefined;
+    const matched = snapshot ? [snapshot] : candidateRows(model, index);
+    if (matched.length === 0) continue;
+    const family = fieldValue(matched, (row) => row.family);
+    const release_date = fieldValue(matched, (row) => row.release_date);
+    const status = fieldValue(matched, (row) => row.status, false);
+    const temperature = fieldValue(matched, (row) => row.temperature);
+    const limitInput = fieldValue(matched, (row) => row.limit?.input);
     let changed = false;
-    if (row.family !== undefined) {
-      model.family = row.family;
+    if (family !== undefined) {
+      model.family = family;
       changed = true;
     }
-    if (row.release_date !== undefined) {
-      model.release_date = row.release_date;
+    if (release_date !== undefined) {
+      model.release_date = release_date;
       changed = true;
     }
-    if (row.status !== undefined) {
-      model.status = row.status;
+    if (status !== undefined) {
+      model.status = status;
       changed = true;
     }
-    const input = Math.min(row.limit?.input ?? 0, model.limit.context);
+    if (temperature !== undefined) {
+      model.temperature = temperature;
+      changed = true;
+    }
+    const input = Math.min(limitInput ?? 0, model.limit.context);
     if (input > 0) {
       model.limit.input = input;
       changed = true;
@@ -267,10 +360,14 @@ export function applyModelsDevCostTiers(models: ModelEntry[], rows: ModelsDevRow
   for (const model of models) {
     const sameBasePrice = (row: ModelsDevRow) =>
       row.cost?.input === model.cost.input && row.cost.output === model.cost.output;
+    const preferOwn = (rows: ModelsDevRow[] | undefined) =>
+      rows ? preferCommandCode(rows) : undefined;
     const costRow =
-      index.tiersById.get(model.id.toLowerCase())?.find(sameBasePrice) ??
-      index.tiersBySegment.get(lastSegment(model.id).toLowerCase())?.find(sameBasePrice) ??
-      index.tiersByName.get(model.name.toLowerCase())?.find(sameBasePrice);
+      preferOwn(index.tiersById.get(model.id.toLowerCase()))?.find(sameBasePrice) ??
+      preferOwn(index.tiersBySegment.get(lastSegment(model.id).toLowerCase()))?.find(
+        sameBasePrice,
+      ) ??
+      preferOwn(index.tiersByName.get(model.name.toLowerCase()))?.find(sameBasePrice);
     const cost = costRow?.cost;
     if (!cost) continue;
     let changed = false;

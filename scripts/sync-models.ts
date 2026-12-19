@@ -26,6 +26,11 @@ import {
 } from "@/src/catalog.js";
 import { ModelEntrySchema } from "@/src/schemas.js";
 import {
+  applyClientEnrichment,
+  fetchClientCatalog,
+  type ClientCatalogModel,
+} from "@/src/client-catalog.js";
+import {
   OFFICIAL_PRICING_URL,
   applyDatedSnapshots,
   applyDocCosts,
@@ -314,17 +319,27 @@ async function main() {
   const vendorModels = await fetchAvailabilityModels();
   console.log(`  Callable models: ${vendorModels.length}`);
 
+  let clientModels: ClientCatalogModel[] = [];
+  console.log("Fetching rich client catalog...");
+  try {
+    clientModels = await fetchClientCatalog();
+    console.log(`  Client catalog models: ${clientModels.length}`);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.log(`  Client catalog enrichment skipped: ${message}`);
+  }
+
   console.log("Fetching official pricing page...");
   const official = resolveOfficialPricing(await fetchOfficialPricingHtml());
   await runOfficialPricingStep(official, (rows) =>
-    syncCatalog(vendorModels, rows, { forceRemote }),
+    syncCatalog(vendorModels, rows, { forceRemote, clientModels }),
   );
 }
 
 async function syncCatalog(
   vendorModels: ProviderModelMetadata[],
   officialRows: OfficialModelRow[],
-  { forceRemote }: { forceRemote: boolean },
+  { forceRemote, clientModels }: { forceRemote: boolean; clientModels: ClientCatalogModel[] },
 ) {
   const availableIds = vendorModels.map((model) => model.id);
   const vendorContextLengths = new Map<string, number>();
@@ -427,8 +442,14 @@ async function syncCatalog(
     const message = err instanceof Error ? err.message : String(err);
     console.log(`  models.dev fill skipped: ${message}`);
   }
-  // Official billed rates, tiers and context windows override every earlier
-  // cost source for the models the pricing page lists.
+  const modalityFilled = applyModelsDevModalities(entries, modelsDevRows);
+  console.log(`  Applied models.dev modalities to ${modalityFilled} models`);
+  const metadataFilled = applyModelsDevMetadata(entries, modelsDevRows, snapshotIds);
+  console.log(`  Applied models.dev metadata to ${metadataFilled} models`);
+  const clientFilled = applyClientEnrichment(entries, clientModels);
+  console.log(`  Applied client catalog metadata to ${clientFilled} models`);
+  // Official billed rates, tiers, context windows, capabilities and
+  // deprecation status override every earlier source for listed models.
   const officialIds = new Set<string>();
   const officialFilled = applyOfficialPricing(entries, officialMatches, officialIds);
   console.log(`  Applied official pricing-page rates and context to ${officialFilled} models`);
@@ -438,10 +459,6 @@ async function syncCatalog(
     thirdPartyIds.delete(id);
     freeIds.delete(id);
   }
-  const modalityFilled = applyModelsDevModalities(entries, modelsDevRows);
-  console.log(`  Applied models.dev modalities to ${modalityFilled} models`);
-  const metadataFilled = applyModelsDevMetadata(entries, modelsDevRows, snapshotIds);
-  console.log(`  Applied models.dev metadata to ${metadataFilled} models`);
   const tierFilled = applyModelsDevCostTiers(
     entries.filter((e) => !officialIds.has(e.id)),
     modelsDevRows,

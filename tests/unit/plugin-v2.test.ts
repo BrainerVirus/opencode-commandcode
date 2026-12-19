@@ -71,7 +71,8 @@ test("V2 setup adds provider with models when missing", async () => {
   expect(added.info.activation).toBe("auto");
   expect(added.info.package).toBe("@opencode/ai/providers/openai-compatible");
   expect(added.info.integrationID).toBe("commandcode");
-  expect(added.info.env).toEqual(["COMMANDCODE_API_KEY"]);
+  expect(added.info.env).toBeUndefined();
+  expect(added.info.compatibility).toEqual({ supportsPromptCacheKey: false });
   expect(added.info.settings.apiKey).toBeUndefined();
   expect(added.info.settings.baseURL).toBe("https://api.commandcode.ai/provider/v1");
   expect(Array.isArray(added.models)).toBe(true);
@@ -88,7 +89,7 @@ test("V2 setup adds provider with models when missing", async () => {
     { integrationID: "commandcode", method: { type: "key", label: "API Key" } },
     {
       integrationID: "commandcode",
-      method: { type: "env", names: ["COMMANDCODE_API_KEY"] },
+      method: { type: "env", names: ["COMMANDCODE_API_KEY", "CMD_API_KEY"] },
     },
   ]);
 });
@@ -136,7 +137,8 @@ test("V2 setup preserves existing package and sets models", async () => {
   expect(updated.activation).toBe("disabled");
   expect(updated.settings.baseURL).toBe("https://api.commandcode.ai/provider/v1");
   expect(updated.integrationID).toBe("commandcode");
-  expect(updated.env).toEqual(["COMMANDCODE_API_KEY"]);
+  expect(updated.env).toBeUndefined();
+  expect(updated.compatibility).toEqual({ supportsPromptCacheKey: false });
   expect(updated.settings.apiKey).toBeUndefined();
   // Must not overwrite existing user choices.
   expect(updated.package).toBe("custom/provider");
@@ -149,12 +151,25 @@ type RegisteredHook = {
   handler: (event: any) => Promise<void> | void;
   options: unknown;
 };
-type Captured = { added: any; updated: any; setModels: any; hooks: RegisteredHook[] };
+type Captured = {
+  added: any;
+  updated: any;
+  setModels: any;
+  hooks: RegisteredHook[];
+  integration: any;
+};
 
 /** Minimal V2 context; `existing` seeds the update path, absence exercises the add path. */
-function makeCtx(existing?: any): { ctx: any; captured: Captured } {
-  const captured: Captured = { added: null, updated: null, setModels: null, hooks: [] };
+function makeCtx(existing?: any, options?: unknown): { ctx: any; captured: Captured } {
+  const captured: Captured = {
+    added: null,
+    updated: null,
+    setModels: null,
+    hooks: [],
+    integration: null,
+  };
   const ctx = {
+    options,
     provider: {
       transform: async (fn: (editor: any) => void) => {
         const editor = {
@@ -177,7 +192,13 @@ function makeCtx(existing?: any): { ctx: any; captured: Captured } {
     },
     integration: {
       transform: async (fn: (editor: any) => void) => {
-        fn({ method: { update: () => {} } });
+        fn({
+          update: (id: string, fn2: (i: any) => void) => {
+            captured.integration = { id, name: id };
+            fn2(captured.integration);
+          },
+          method: { update: () => {} },
+        });
       },
     },
     session: {
@@ -311,3 +332,61 @@ test.each(["", "null", "undefined", "bad\nvalue", "x".repeat(257)])(
     expect(event.headers["CommandCode-Session-Id"]).toBeUndefined();
   },
 );
+
+test("V2 setup labels the integration and keeps explicit user compatibility overrides", async () => {
+  const existing = {
+    id: "commandcode",
+    compatibility: { supportsPromptCacheKey: true, streamUsage: false },
+    settings: {},
+  };
+  const { ctx, captured } = makeCtx(existing);
+  await dual.setup(ctx);
+  expect(captured.integration).toEqual({ id: "commandcode", name: "Command Code" });
+  expect(captured.updated.compatibility).toEqual({
+    supportsPromptCacheKey: true,
+    streamUsage: false,
+  });
+});
+
+test("Given plugin options, When V2 setup runs, Then options override the JSON file config", async () => {
+  await withPluginConfigFile({ sessionIdHeader: false }, async () => {
+    const { ctx, captured } = makeCtx(undefined, { sessionIdHeader: true, zdr: true });
+    await dual.setup(ctx);
+    expect(captured.hooks).toHaveLength(1);
+    expect(captured.added.info.headers).toEqual({ "x-cmd-zdr": "1" });
+  });
+});
+
+test("Given invalid plugin options, When V2 setup runs, Then sessionIdHeader still fails safe to on", async () => {
+  const { ctx, captured } = makeCtx(undefined, { sessionIdHeader: "false" });
+  await dual.setup(ctx);
+  expect(captured.hooks).toHaveLength(1);
+});
+
+test("Given an invalid zdr plugin option, When V2 setup runs, Then ZDR still fails safe to on", async () => {
+  await withEnvZdr(undefined, async () => {
+    const { ctx, captured } = makeCtx(undefined, { zdr: "true" });
+    await dual.setup(ctx);
+    expect(captured.added.info.headers).toEqual({ "x-cmd-zdr": "1" });
+  });
+});
+
+test("Given ZDR enabled, When V2 setup registers models, Then ZDR-incompatible models are omitted", async () => {
+  await withEnvZdr(undefined, async () => {
+    const { ctx, captured } = makeCtx(undefined, { zdr: true });
+    await dual.setup(ctx);
+    const wireIds = captured.added.models.map((model: any) => model.modelID);
+    expect(wireIds).not.toContain("deepseek/deepseek-v4.1-flash-fast");
+    expect(wireIds).toContain("deepseek/deepseek-v4.1-flash");
+    expect(wireIds).not.toContain("claude-fable-5");
+  });
+});
+
+test("Given ZDR enabled with explicit x-cmd-zdr 0, When V2 setup updates, Then all models stay visible", async () => {
+  const existing = { id: "commandcode", headers: { "x-cmd-zdr": "0" }, settings: {} };
+  const { ctx, captured } = makeCtx(existing, { zdr: true });
+  await dual.setup(ctx);
+  const wireIds = captured.setModels.models.map((model: any) => model.modelID);
+  expect(wireIds).toContain("deepseek/deepseek-v4.1-flash-fast");
+  expect(captured.updated.headers).toEqual({ "x-cmd-zdr": "0" });
+});

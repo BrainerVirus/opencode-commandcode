@@ -1,7 +1,10 @@
 # Zero data retention request header
 
 Status: implemented (V1 injection details below are historical; OpenCode V1 was removed in the
-[2026-12-19 V2-only spec](./2026-12-19-v2-only-session-id.md))
+[2026-12-19 V2-only spec](./2026-12-19-v2-only-session-id.md)). Later hardening uses the rich
+client catalog (`?view=client`) per-model `zdr` flag to omit ZDR-incompatible models when ZDR is
+active and no explicit `x-cmd-zdr: 0` override is configured; see
+[provider metadata hardening](./2026-12-19-provider-metadata-hardening.md).
 
 ## Goal
 
