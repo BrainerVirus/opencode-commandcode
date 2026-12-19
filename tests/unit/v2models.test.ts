@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { generateV2Models, toV2Model } from "@/src/v2models.ts";
-import { generateOpencodeModels, toConfigKey, type ModelEntry } from "@/src/catalog.ts";
+import { toConfigKey, type ModelEntry } from "@/src/catalog.ts";
 
 const base: ModelEntry = {
   id: "anthropic/claude-sonnet-4-6",
@@ -38,22 +38,16 @@ test.each([
     cost: { input: 0, output: 0, context_over_200k: { input: 1, output: 2 } },
     expected: "Tiered",
   },
-])(
-  "Given $name pricing, both generations show $expected without changing IDs",
-  ({ name, cost, expected }) => {
-    const entry = { ...base, id: "stealth/cat-jam:free", name, cost };
-    const v1 = generateOpencodeModels([entry])["cat-jam:free"] as { name: string; id: string };
-    const v2 = toV2Model(entry);
-    expect(v1.name).toBe(expected);
-    expect(v2.name).toBe(expected);
-    expect(v1.id).toBe("stealth/cat-jam:free");
-    expect(v2.modelID).toBe("stealth/cat-jam:free");
-    expect(v2.id).toBe("cat-jam:free");
-    expect(entry.name).toBe(name);
-  },
-);
+])("Given $name pricing, V2 shows $expected without changing IDs", ({ name, cost, expected }) => {
+  const entry = { ...base, id: "stealth/cat-jam:free", name, cost };
+  const v2 = toV2Model(entry);
+  expect(v2.name).toBe(expected);
+  expect(v2.modelID).toBe("stealth/cat-jam:free");
+  expect(v2.id).toBe("cat-jam:free");
+  expect(entry.name).toBe(name);
+});
 
-test("toV2Model maps V1 entry to V2 capabilities/cost/limit", () => {
+test("toV2Model maps a catalog entry to V2 capabilities/cost/limit", () => {
   const m = toV2Model(base);
   expect(m.id).toBe(toConfigKey(base.id));
   expect(m.modelID).toBe(base.id);
@@ -107,11 +101,11 @@ test.each([
   ["moonshotai/Kimi-K3", "kimi-k3"],
   ["z-ai/glm-5.3-flash", "glm-5.3-flash"],
   ["amazon/ergo-1.0", "ergo-1.0"],
-])("%s keeps the default Chat provider on V1 and V2 even with Messages", (id, key) => {
+])("%s keeps the default Chat package on V2 even with Messages", (id, key) => {
   const entry = { ...base, id, supported_endpoints: ["/chat/completions", "/messages"] };
-  const v1 = generateOpencodeModels([entry])[key] as { provider?: unknown };
-  expect(v1.provider).toBeUndefined();
-  expect(toV2Model(entry).package).toBeUndefined();
+  const v2 = toV2Model(entry);
+  expect(v2.id).toBe(key);
+  expect(v2.package).toBeUndefined();
 });
 
 test("V2 maps advertised Responses and Messages packages", () => {

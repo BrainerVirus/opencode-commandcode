@@ -4,7 +4,7 @@ import { tmpdir } from "os";
 import { join } from "path";
 import { withPluginConfigFile } from "@/tests/helpers/plugin-config.ts";
 
-let dual: { id: string; setup: (ctx: unknown) => Promise<unknown>; server: () => Promise<unknown> };
+let dual: { id: string; setup: (ctx: unknown) => Promise<unknown> };
 let prevStateDir: string | undefined;
 let testStateDir: string;
 
@@ -22,12 +22,12 @@ afterAll(() => {
   rmSync(testStateDir, { recursive: true, force: true });
 });
 
-test("default export carries V2 id/setup plus V1 server", async () => {
+test("default export is V2-only: id/setup without the V1 server entrypoint", async () => {
   expect(dual.id).toBe("commandcode");
   expect(typeof dual.setup).toBe("function");
-  expect(typeof dual.server).toBe("function");
-  const mod = await import("@/plugin.ts");
-  expect(mod.server).toBe(dual.server);
+  expect("server" in dual).toBe(false);
+  const mod = (await import("@/plugin.ts")) as Record<string, unknown>;
+  expect(mod.server).toBeUndefined();
 });
 
 test("V2 setup adds provider with models when missing", async () => {
@@ -60,6 +60,9 @@ test("V2 setup adds provider with models when missing", async () => {
         calls.push({ name: "integration.transform" });
         fn({ method: { update: (input: unknown) => methods.push(input) } });
       },
+    },
+    session: {
+      hook: async () => {},
     },
   };
   await dual.setup(ctx);
@@ -124,6 +127,9 @@ test("V2 setup preserves existing package and sets models", async () => {
         fn({ method: { update: () => {} } });
       },
     },
+    session: {
+      hook: async () => {},
+    },
   };
   await dual.setup(ctx);
   expect(updated.id).toBe("commandcode");
@@ -138,11 +144,16 @@ test("V2 setup preserves existing package and sets models", async () => {
   expect(setModels.models.length).toBeGreaterThan(20);
 });
 
-type Captured = { added: any; updated: any; setModels: any };
+type RegisteredHook = {
+  name: string;
+  handler: (event: any) => Promise<void> | void;
+  options: unknown;
+};
+type Captured = { added: any; updated: any; setModels: any; hooks: RegisteredHook[] };
 
 /** Minimal V2 context; `existing` seeds the update path, absence exercises the add path. */
 function makeCtx(existing?: any): { ctx: any; captured: Captured } {
-  const captured: Captured = { added: null, updated: null, setModels: null };
+  const captured: Captured = { added: null, updated: null, setModels: null, hooks: [] };
   const ctx = {
     provider: {
       transform: async (fn: (editor: any) => void) => {
@@ -167,6 +178,11 @@ function makeCtx(existing?: any): { ctx: any; captured: Captured } {
     integration: {
       transform: async (fn: (editor: any) => void) => {
         fn({ method: { update: () => {} } });
+      },
+    },
+    session: {
+      hook: async (name: string, handler: RegisteredHook["handler"], options: unknown) => {
+        captured.hooks.push({ name, handler, options });
       },
     },
   };
@@ -245,3 +261,53 @@ test("an invalid config zdr value fails safe to on for V2", async () => {
     expect(captured.added.info.headers).toEqual({ "x-cmd-zdr": "1" });
   });
 });
+
+test("Given a V2 session request, When model.request runs, Then CommandCode-Session-Id carries the session ID", async () => {
+  const { ctx, captured } = makeCtx();
+  await dual.setup(ctx);
+  expect(captured.hooks).toHaveLength(1);
+  const hook = captured.hooks[0];
+  expect(hook.name).toBe("model.request");
+  expect(hook.options).toEqual({ providerID: "commandcode" });
+  const event = { sessionID: "ses_alpha", headers: {} as Record<string, string> };
+  await hook.handler(event);
+  expect(event.headers["CommandCode-Session-Id"]).toBe("ses_alpha");
+});
+
+test("Given OpenCode's X-Session-Id affinity header, When model.request runs, Then the plugin reuses that stable affinity", async () => {
+  const { ctx, captured } = makeCtx();
+  await dual.setup(ctx);
+  const event = {
+    sessionID: "ses_child",
+    headers: { "X-Session-Id": "ses_parent" } as Record<string, string>,
+  };
+  await captured.hooks[0].handler(event);
+  expect(event.headers["CommandCode-Session-Id"]).toBe("ses_parent");
+});
+
+test("Given sessionIdHeader is false, When V2 setup runs, Then no session hook is registered", async () => {
+  await withPluginConfigFile({ sessionIdHeader: false }, async () => {
+    const { ctx, captured } = makeCtx();
+    await dual.setup(ctx);
+    expect(captured.hooks).toHaveLength(0);
+  });
+});
+
+test("Given an invalid sessionIdHeader value, When V2 setup runs, Then the header stays enabled", async () => {
+  await withPluginConfigFile({ sessionIdHeader: "false" }, async () => {
+    const { ctx, captured } = makeCtx();
+    await dual.setup(ctx);
+    expect(captured.hooks).toHaveLength(1);
+  });
+});
+
+test.each(["", "null", "undefined", "bad\nvalue", "x".repeat(257)])(
+  "Given the invalid session ID %j, When model.request runs, Then no CommandCode-Session-Id header is emitted",
+  async (sessionID) => {
+    const { ctx, captured } = makeCtx();
+    await dual.setup(ctx);
+    const event = { sessionID, headers: {} as Record<string, string> };
+    await captured.hooks[0].handler(event);
+    expect(event.headers["CommandCode-Session-Id"]).toBeUndefined();
+  },
+);

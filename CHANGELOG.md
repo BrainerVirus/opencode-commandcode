@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Send the required `CommandCode-Session-Id` header on every Provider API request using OpenCode V2's stable session affinity; configurable with `sessionIdHeader` (default `true`).
+
+### Changed
+
+- Require OpenCode V2: remove the legacy V1 `server()` entrypoint, V1 model map, `./server` export, V1 docs/tests, and the V1 `--update-global` sync helper.
+
 ## [0.13.26] - 2026-12-19
 
 ## [0.13.25] - 2026-12-19

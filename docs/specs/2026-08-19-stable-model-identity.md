@@ -1,6 +1,6 @@
 # Command Code OpenCode Provider — Runtime Identity and Resilience
 
-Status: shipped baseline (updated 2026-09-26; current V2 additions are in the [2026-09-28 parity spec](./2026-09-28-v2-parity.md))
+Status: shipped baseline (updated 2026-09-26; current V2 additions are in the [2026-09-28 parity spec](./2026-09-28-v2-parity.md); V1 removed 2026-12-19 in the [V2-only spec](./2026-12-19-v2-only-session-id.md))
 
 ## Goal
 

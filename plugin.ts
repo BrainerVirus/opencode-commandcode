@@ -1,11 +1,7 @@
 import { readFileSync, existsSync } from "fs";
 import { join } from "path";
 import { z } from "zod";
-import {
-  generateOpencodeModels,
-  loadCatalogFromLocalCommandCodeResult,
-  type ModelEntry,
-} from "./src/catalog.js";
+import { loadCatalogFromLocalCommandCodeResult, type ModelEntry } from "./src/catalog.js";
 import { readCatalogCacheResult, writeCatalogCache, writeStartupSummary } from "./src/startup.js";
 import { liveEnv, resolveStateDir, type EnvDeps } from "./src/env.js";
 import { causeMessage, errResult, okResult, type LoadResult } from "./src/load-result.js";
@@ -13,13 +9,13 @@ import type { CatalogManifest } from "./src/manifest.js";
 import { generateV2Models } from "./src/v2models.js";
 import { catalogPaths } from "./src/paths.js";
 import { ManifestSchema, ModelEntrySchema, PluginFileConfigSchema } from "./src/schemas.js";
+import { applySessionIdHeader } from "./src/session.js";
 import { withZdrHeaders, zdrEnabled } from "./src/zdr.js";
 
 const { models: MODELS_PATH, manifest: MANIFEST_PATH, version: VERSION_PATH } = catalogPaths();
 
-// V1 loads the AI SDK package directly. V2 uses OpenCode's native runtime so provider
-// settings such as baseURL survive registry materialization.
-const V1_PROVIDER_SDK_NPM = "@ai-sdk/openai-compatible";
+// V2 uses OpenCode's native runtime so provider settings such as baseURL survive
+// registry materialization.
 const V2_PROVIDER_PACKAGE = "@opencode/ai/providers/openai-compatible";
 const PROVIDER_API_BASE_URL = "https://api.commandcode.ai/provider/v1";
 
@@ -225,80 +221,12 @@ function persistCatalogSideEffects(
   }
 }
 
-/** V1 entrypoint (OpenCode 1.18.29+ also accepts it via `server`). */
-export async function server() {
-  return {
-    config: async (config: Record<string, unknown>) => {
-      if (!(config as Record<string, unknown>).provider) {
-        (config as Record<string, unknown>).provider = { commandcode: {} };
-      }
-      const cc = (
-        (config as Record<string, unknown>).provider as Record<string, Record<string, unknown>>
-      )?.commandcode as Record<string, unknown> | undefined;
-      if (!cc) return;
-
-      const pluginCfg = loadPluginConfig();
-      const debug = pluginCfg.debugStartupLogs === true;
-      const zdr = zdrEnabled(pluginCfg);
-
-      if (!cc.npm) cc.npm = V1_PROVIDER_SDK_NPM;
-      if (!cc.name) cc.name = "Command Code";
-      if (!cc.env) cc.env = ["COMMANDCODE_API_KEY"];
-      // V1 resolves `npm` through BunProc.install and calls the first `create*` export, so
-      // the SDK package must be the OpenAI-compatible one; give it the Provider API URL
-      // unless the user already configured another baseURL (custom npm stays untouched).
-      // V1 merges `options` into every model of the provider, whichever `provider.npm` the
-      // model overrides, so one headers map reaches Chat, Messages, and Responses routes.
-      if (cc.npm === V1_PROVIDER_SDK_NPM) {
-        if (cc.options === undefined) cc.options = {};
-        if (typeof cc.options === "object" && cc.options !== null) {
-          const options = cc.options as Record<string, unknown>;
-          if (!options.baseURL) options.baseURL = PROVIDER_API_BASE_URL;
-          if (zdr) options.headers = withZdrHeaders(options.headers, true);
-        }
-      }
-
-      if (cc.models) return;
-
-      const load = loadCatalogEntries();
-      persistCatalogSideEffects(load, debug);
-      cc.models = generateOpencodeModels(load.models);
-    },
-
-    auth: {
-      provider: "commandcode",
-      methods: [
-        {
-          type: "api",
-          label: "API Key",
-          authorize: async (inputs: Record<string, unknown> | undefined) => {
-            const rawKey = inputs?.key;
-            if (typeof rawKey !== "string") return { type: "failed" as const };
-            const key = rawKey.trim();
-            if (!key) return { type: "failed" as const };
-            return { type: "success" as const, key };
-          },
-        },
-      ],
-      loader: async (getAuth: () => Promise<{ type: string; key?: string } | null>) => {
-        try {
-          const auth = await getAuth();
-          if (!auth) return {};
-          if (auth.type === "api" && auth.key) return { apiKey: auth.key };
-          return {};
-        } catch {
-          return {};
-        }
-      },
-    },
-  };
-}
-
-/** V2 setup: provider inventory, models, and API-key integration through transforms. */
+/** V2 setup: provider inventory, models, API-key integration, and per-session request headers. */
 async function setup(ctx: any): Promise<void> {
   const pluginCfg = loadPluginConfig();
   const debug = pluginCfg.debugStartupLogs === true;
   const zdr = zdrEnabled(pluginCfg);
+  const sessionIdHeader = pluginCfg.sessionIdHeader !== false;
   const load = loadCatalogEntries();
   persistCatalogSideEffects(load, debug);
   const v2models = generateV2Models(load.models);
@@ -349,9 +277,16 @@ async function setup(ctx: any): Promise<void> {
       method: { type: "env", names: ["COMMANDCODE_API_KEY"] },
     });
   });
+
+  if (sessionIdHeader && typeof ctx.session?.hook === "function") {
+    await ctx.session.hook(
+      "model.request",
+      async (event: any) => {
+        applySessionIdHeader(event);
+      },
+      { providerID: "commandcode" },
+    );
+  }
 }
 
-const definition = { id: "commandcode", setup };
-
-// Dual entry: V2 reads default.id/setup, V1 (>=1.18.29) calls default.server().
-export default { ...definition, server };
+export default { id: "commandcode", setup };

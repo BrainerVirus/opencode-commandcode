@@ -46,10 +46,6 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/plugin.js"
-    },
-    "./server": {
-      "types": "./dist/plugin.d.ts",
-      "import": "./dist/plugin.js"
     }
   },
   "publishConfig": {
@@ -71,7 +67,6 @@
     "verify:release-candidate": "bun run scripts/verify-release-candidate.ts",
     "generate-readme": "bun run scripts/generate-readme.ts",
     "sync": "bun run scripts/sync-models.ts",
-    "sync:global": "bun run scripts/sync-models.ts --update-global",
     "catalog:ci": "bun run scripts/catalog-sync-ci.ts"
   },
   "dependencies": {
