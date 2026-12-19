@@ -16,13 +16,14 @@ This spec describes the runtime behavior that ships. An earlier draft additional
 2. **Bundled `models.json`** from the installed package (npm or `file://` checkout). Default runtime source.
 3. **Last-good cache** — `catalog-cache.json` in the plugin state dir (`~/.local/state/opencode/commandcode-provider`, override `COMMANDCODE_PROVIDER_STATE_DIR`). Used only when bundled `models.json` is unreadable, invalid JSON, or not an array.
 
-Every load with models rewrites the cache; every load writes `startup.json`. Write failures never fail startup.
+Every load with models writes the cache only when its content changed, and `startup.json` is rewritten only when the summary changed. Write failures never fail startup.
 
 ## Validation boundaries
 
 - `src/schemas.ts` (zod) is the source of truth for `ModelEntry` and `CatalogManifest`. `src/catalog.ts` and `src/manifest.ts` derive their types from it.
 - Bundled `models.json` is parsed entry by entry; invalid entries are dropped and counted (first three reasons kept). Dropping any entry marks the load `degraded`.
-- Bundled `manifest.json` is validated; a `degraded`/`broken` status marks the load `degraded` with the matching reason.
+- Bundled `manifest.json` is validated once per load; a `degraded`/`broken` status marks the load `degraded` with the matching reason. `_version.txt` is read only when the manifest has no valid `commandCodeVersion`.
+- Last-good cache entries are validated with the same `ModelEntrySchema`; an invalid cache is rejected as a fallback reason instead of being exposed as models.
 - Provider availability payloads (`AvailabilityPayloadSchema`) are validated in CI sync (`parseAvailabilityIds`), never at runtime.
 - The plugin config file is parsed leniently (`PluginFileConfigSchema`): unknown keys are stripped and missing fields fall back to defaults.
 

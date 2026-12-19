@@ -1,5 +1,5 @@
 import { expect, test, describe } from "bun:test";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "fs";
+import { mkdtempSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from "fs";
 import { tmpdir } from "os";
 import { join } from "path";
 import {
@@ -95,6 +95,40 @@ describe("catalog cache", () => {
     }
   });
 
+  test("Result rejects a cache entry that fails the model schema", () => {
+    const dir = mkdtempSync(join(tmpdir(), "cc-cache-invalid-"));
+    try {
+      writeFileSync(
+        join(dir, "catalog-cache.json"),
+        JSON.stringify([{ ...sample[0], unexpected: "field" }]),
+        "utf-8",
+      );
+      const result = readCatalogCacheResult(dir, fakeEnv());
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.reason).toContain("catalog cache invalid");
+      else throw new Error("unreachable");
+      expect(readCatalogCache(dir, fakeEnv())).toBeNull();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test("does not rewrite identical cache content", () => {
+    const dir = mkdtempSync(join(tmpdir(), "cc-cache-same-"));
+    try {
+      writeCatalogCache(dir, sample);
+      const path = join(dir, "catalog-cache.json");
+      const old = new Date("2020-01-01T00:00:00.000Z");
+      utimesSync(path, old, old);
+      writeCatalogCache(dir, sample);
+      expect(statSync(path).mtimeMs).toBe(old.getTime());
+      writeCatalogCache(dir, [{ ...sample[0]!, name: "Changed" }]);
+      expect(statSync(path).mtimeMs).toBeGreaterThan(old.getTime());
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   test("Result resolves the default dir from injected deps", () => {
     // /fake/home does not exist: proves the default dir came from the fake,
     // with no process.env involvement.
@@ -118,6 +152,28 @@ describe("startup summary", () => {
       const parsed = JSON.parse(readFileSync(join(dir, "startup.json"), "utf-8"));
       expect(parsed.catalogSource).toBe("bundled");
       expect(parsed.modelCount).toBe(1);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test("does not rewrite identical startup.json content", () => {
+    const dir = mkdtempSync(join(tmpdir(), "cc-sum-same-"));
+    try {
+      const summary = {
+        catalogSource: "bundled" as const,
+        commandCodeVersion: "1.38.0",
+        modelCount: 1,
+        reasoningModelCount: 1,
+        degraded: false,
+        degradedReason: null,
+      };
+      writeStartupSummary(dir, summary);
+      const path = join(dir, "startup.json");
+      const old = new Date("2020-01-01T00:00:00.000Z");
+      utimesSync(path, old, old);
+      writeStartupSummary(dir, summary);
+      expect(statSync(path).mtimeMs).toBe(old.getTime());
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

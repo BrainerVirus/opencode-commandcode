@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Removed dead CLI-bundle cost extraction (`COST_ANCHORS`); the current `command-code` bundle carries no cost rows, and official pricing/docs, free SKUs, and models.dev fill sync-time prices.
 - Sync now fetches provider availability, client catalog, pricing, docs, models.dev, and the CLI tarball in parallel; an unparseable official pricing page fails the sync (catalog-break) instead of silently leaving stale artifacts with a green run.
+- Last-good catalog cache entries are validated against `ModelEntrySchema`; startup reads `manifest.json` once, reuses the loaded plugin config, and skips rewriting unchanged cache and startup-summary files.
 
 ## [1.2.1] - 2026-12-19
 

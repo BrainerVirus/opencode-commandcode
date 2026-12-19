@@ -108,12 +108,8 @@ function readBundledManifest(): LoadResult<CatalogManifest | null> {
   return okResult(result.data);
 }
 
-/** Explicit version read: manifest first, `_version.txt` fallback, else a reason. */
-function readBundledVersion(): LoadResult<string | null> {
-  const manifest = readBundledManifest();
-  if (manifest.ok && manifest.value?.commandCodeVersion) {
-    return okResult(manifest.value.commandCodeVersion);
-  }
+/** Explicit version-file read: `_version.txt` fallback when manifest has none. */
+function readVersionFile(): LoadResult<string | null> {
   if (!existsSync(VERSION_PATH)) return errResult("version file missing");
   try {
     const first = readFileSync(VERSION_PATH, "utf-8").split("\n")[0]?.trim();
@@ -132,8 +128,11 @@ export type CatalogLoad = {
   degradedReason: string | null;
 };
 
-export function loadCatalogEntries(deps: EnvDeps = liveEnv, options?: unknown): CatalogLoad {
-  const pluginCfg = loadPluginConfig(deps, options);
+export function loadCatalogEntries(
+  deps: EnvDeps = liveEnv,
+  options?: unknown,
+  pluginCfg: PluginFileConfig = loadPluginConfig(deps, options),
+): CatalogLoad {
   const override =
     pluginCfg.commandCodePackagePath?.trim() ||
     deps.getEnv("COMMANDCODE_PACKAGE_PATH")?.trim() ||
@@ -163,9 +162,13 @@ export function loadCatalogEntries(deps: EnvDeps = liveEnv, options?: unknown): 
     if (bundled.ok) {
       models = bundled.value.models;
       catalogSource = "bundled";
-      const version = readBundledVersion();
-      commandCodeVersion = version.ok ? version.value : null;
       const manifest = readBundledManifest();
+      if (manifest.ok && manifest.value?.commandCodeVersion) {
+        commandCodeVersion = manifest.value.commandCodeVersion;
+      } else {
+        const version = readVersionFile();
+        commandCodeVersion = version.ok ? version.value : null;
+      }
       if (
         manifest.ok &&
         manifest.value &&
@@ -248,7 +251,7 @@ async function setup(ctx: any): Promise<void> {
   const debug = pluginCfg.debugStartupLogs === true;
   const zdr = zdrEnabled(pluginCfg);
   const sessionIdHeader = pluginCfg.sessionIdHeader !== false;
-  const load = loadCatalogEntries(liveEnv, ctx?.options);
+  const load = loadCatalogEntries(liveEnv, ctx?.options, pluginCfg);
   persistCatalogSideEffects(load, debug);
   const zdrByModel = new Map(load.models.map((model) => [model.id, model.zdr] as const));
   const v2models = generateV2Models(load.models).map((model) => {
