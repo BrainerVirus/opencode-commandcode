@@ -33,6 +33,7 @@ Any branch that changes shipped behavior — `plugin.ts`, `index.ts`, `src/**`, 
 ## CI automation
 
 - `catalog-sync.yml`: every 6h + manual dispatch. Extracts `command-code@latest`, opens a `fix(catalog)` PR (branch `chore/catalog-sync`) that auto-merges when the five `check *` jobs pass. On extraction failure it opens/updates a **catalog-break issue** — labels `catalog-break` and `automation` must exist on the repo (recreate with `gh label create` if missing).
+- Supply-chain hygiene: every Action is pinned to a full commit SHA with a `# vX.Y.Z` comment; `.github/workflows/workflows.yml` runs actionlint + zizmor (`.github/zizmor.yml` enforces hash-pinning) on `.github/**` changes; `.github/dependabot.yml` updates npm tooling and Actions weekly with a 7-day cooldown using non-releasing `chore`/`ci` prefixes. Release jobs carry least-privilege per-job permissions under top-level `permissions: {}`. Never reintroduce the removed `NPMJS` secret or long-lived npm tokens.
 - `release.yml`: semantic-release on every push to `main` (npm publish + tag + GitHub Release), then opens the `chore(release): sync manifests` PR which also auto-merges.
 - `main` is protected (5 required checks). Never push to `main` — open a PR and let auto-merge handle it.
 - `workflow_dispatch` always runs a workflow from **`main`**, never a PR head. Dispatching does not test your branch.

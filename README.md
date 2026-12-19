@@ -202,6 +202,8 @@ CI (`.github/workflows/catalog-sync.yml`) checks every 6 hours for CLI catalog c
 
 Publishing uses npm **trusted publishing (OIDC)**: the release workflow requests `id-token: write`, `setup-node` does not set `registry-url`, and no long-lived npm token is stored. Configure the package's trusted publisher once with `scripts/setup-npm-trusted-publishing.sh` (repository `BrainerVirus/opencode-commandcode`, workflow `release.yml`; requires npm with `--allow-publish`, and the script falls back to `npx npm@11.21.3` on older npm). Classic npm tokens were revoked in December 2025 and granular write tokens expire within 90 days, so do not reintroduce `NPM_TOKEN`. Catalog PRs get a real CI run when `RELEASE_SYNC_TOKEN` is a PAT; `GITHUB_TOKEN` can open the PR but GitHub will not start workflows from that event. The catalog-sync checkout uses the default read-only token with `persist-credentials: false`; extraction runs in a child process with a sanitized environment that omits GitHub and npm tokens, the downloaded `command-code` tarball must match npm `dist.integrity`, and all sync fetches time out.
 
+All GitHub Actions are pinned to full commit SHAs with `# vX.Y.Z` comments; `.github/workflows/workflows.yml` runs actionlint and zizmor (`.github/zizmor.yml` enforces hash-pinning) when workflows change, and `.github/dependabot.yml` keeps the pins and devDependencies current weekly with a 7-day cooldown. Release jobs hold least-privilege per-job permissions (top-level `permissions: {}`).
+
 ## License
 
 MIT — see [LICENSE](LICENSE). Original copyright [Brent Weatherall](https://github.com/brent-weatherall).

@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Catalog extraction now parses the upstream minified catalog object with a literal reader (`src/catalog-parser.ts`) instead of executing it with `Function(...)`; getter, setter, and method bodies are skipped without running. This removes upstream bundle code execution from CI and local sync.
 - Catalog sync checks out with `persist-credentials: false` and a read-only token, passes the extraction child only a sanitized non-secret environment, temporarily authenticates the catalog push with the PAT, validates the tarball URL host/path, verifies downloaded tarballs against npm `dist.integrity`, enforces fetch timeouts, and extracts in a per-run temp directory.
+- All GitHub Actions are pinned to full commit SHAs; `workflows.yml` runs actionlint and zizmor with `.github/zizmor.yml` hash-pinning, Dependabot updates npm tooling and Actions weekly with a 7-day cooldown, and release jobs carry least-privilege per-job permissions under top-level `permissions: {}`. The stale `NPMJS` secret was deleted.
 
 ### Changed
 
