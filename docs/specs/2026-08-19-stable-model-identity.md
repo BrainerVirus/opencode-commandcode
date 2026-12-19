@@ -35,21 +35,21 @@ Every load with models rewrites the cache; every load writes `startup.json`. Wri
 | cost data missing after the CI waterfall | continue; unmatched costs keep the placeholder and the manifest is `degraded` |
 | provider availability call fails in sync | no artifact writes and a `catalog-break` issue; the previous catalog stays |
 | opt-in local extract fails | ignore override; use bundled |
-| auth/connect | V1 auth and V2 integration register regardless of catalog state |
+| auth/connect | V2 integration registers regardless of catalog state |
 
-Degraded reporting is internal: `startup.json` carries `degraded` and `degradedReason`, and V1/V2 registration is unchanged. There is no separate degraded UI.
+Degraded reporting is internal: `startup.json` carries `degraded` and `degradedReason`, and provider/model registration is unchanged. There is no separate degraded UI.
 
 ## Stable model identity
 
 - Catalog entry `id` is the Command Code wire id (for example `deepseek/deepseek-v4.1-flash`) and is what reaches the API. Bare short names 400 as `unsupported_model`.
 - The OpenCode map key (and V2 model `id`) is `toConfigKey(entry.id)` in `src/catalog.ts`: the last `/` segment, lowercased (`deepseek-v4.1-flash`).
-- V1: `provider.commandcode.models[key] = { id: entry.id, ... }`. V2: `{ id: toConfigKey, modelID: entry.id }`.
+- V2: `{ id: toConfigKey, modelID: entry.id }` (V1's `provider.commandcode.models` map was removed on 2026-12-19).
 - No alias table and no state migration: OpenCode owns favorites/recents/variants, and removing a model never edits that state. Persisted selections survive as long as the map key is unchanged.
 - Same-name flavors stay separate entries; the catalog id disambiguates them.
 
 ## Reasoning metadata
 
-- When the bundled entry declares `reasoningEfforts`, V1 emits `variants[effort] = { reasoningEffort: effort }` and V2 emits `variants: [{ id, settings: { reasoningEffort } }]`. `generateOpencodeModels()` and `toV2Model()` must stay in parity.
+- When the bundled entry declares `reasoningEfforts`, V2 `toV2Model()` emits `variants: [{ id, settings: { reasoningEffort } }]`.
 - Reasoning trace rendering is transport/OpenCode-dependent; there is no stream adapter and no `reasoningTraceMode` reporting.
 
 ## Startup behavior
@@ -57,7 +57,7 @@ Degraded reporting is internal: `startup.json` carries `degraded` and `degradedR
 - Default is quiet: no `console.log`/`console.warn` in the plugin load path.
 - `~/.local/state/opencode/commandcode-provider/startup.json` records `catalogSource` (`bundled`/`cache`/`opt-in-local`), `commandCodeVersion`, `modelCount`, `reasoningModelCount`, `degraded`, and `degradedReason`.
 - `debugStartupLogs: true` mirrors the summary to stderr once.
-- At this spec's 0.9.1 baseline, V1 `server()` registered provider defaults and the API-key auth method; V2 `setup()` only added/updated provider inventory and models. V2 key/env integration support was added later; see the [parity spec](./2026-09-28-v2-parity.md).
+- At this spec's 0.9.1 baseline, V1 `server()` registered provider defaults and the API-key auth method; V2 `setup()` only added/updated provider inventory and models. V2 key/env integration support was added later; see the [parity spec](./2026-09-28-v2-parity.md). OpenCode V1 was removed on 2026-12-19.
 
 ## Config
 
@@ -84,8 +84,8 @@ If favorites migration is ever needed, reopen it as a new spec against the curre
 Unit tests exercise the baseline contract (`tests/unit/plugin.test.ts`, `startup.test.ts`, `schemas.test.ts`, `catalog.test.ts`, `v2models.test.ts`, `auth.test.ts`); V2 integration behavior is covered by `tests/unit/plugin-v2.test.ts`:
 
 - bundled load, cache fallback, and dropped-entry degraded reasons
-- V1 map key vs wire id; V2 `id` vs `modelID`
-- reasoning variant parity between V1 and V2
+- V2 `id` vs `modelID`
+- V2 reasoning variants from `reasoningEfforts`
 - startup summary written; no stdout by default
 
 ## Related specs

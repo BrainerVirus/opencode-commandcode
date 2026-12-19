@@ -10,11 +10,11 @@ export const SESSION_ID_MAX_LENGTH = 256;
 /** Return a provider-valid session ID, or undefined when the value cannot be sent safely. */
 export function normalizeSessionId(value: unknown): string | undefined {
   if (typeof value !== "string") return undefined;
+  if (value.length === 0 || value.length > SESSION_ID_MAX_LENGTH) return undefined;
+  if (!/^[\x20-\x7E]+$/.test(value)) return undefined;
   const trimmed = value.trim();
-  if (trimmed.length === 0 || trimmed.length > SESSION_ID_MAX_LENGTH) return undefined;
-  if (trimmed === "null" || trimmed === "undefined") return undefined;
-  if (!/^[\x20-\x7E]+$/.test(trimmed)) return undefined;
-  return trimmed;
+  if (trimmed.length === 0 || trimmed === "null" || trimmed === "undefined") return undefined;
+  return value;
 }
 
 function readHeader(headers: unknown, name: string): unknown {
@@ -45,7 +45,11 @@ export function resolveSessionId(event: {
 export function applySessionIdHeader(event: { sessionID?: unknown; headers?: unknown }): void {
   if (typeof event.headers !== "object" || event.headers === null) return;
   const value = resolveSessionId(event);
-  if (value !== undefined) {
-    (event.headers as Record<string, string>)[SESSION_ID_HEADER] = value;
+  if (value === undefined) return;
+  const headers = event.headers as Record<string, unknown>;
+  const lower = SESSION_ID_HEADER.toLowerCase();
+  for (const key of Object.keys(headers)) {
+    if (key.toLowerCase() === lower) delete headers[key];
   }
+  headers[SESSION_ID_HEADER] = value;
 }

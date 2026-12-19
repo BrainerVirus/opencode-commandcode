@@ -17,8 +17,14 @@ test.each([
   ["   ", "whitespace-only"],
   ["null", "literal null"],
   ["undefined", "literal undefined"],
+  [" null ", "padded literal null"],
   ["a".repeat(257), "over 256 characters"],
+  ["a".repeat(256) + " ", "over 256 characters with trailing space"],
   ["bad\nvalue", "newline"],
+  ["ses_x\n", "trailing newline"],
+  ["\tabc", "leading tab"],
+  ["abc\r", "trailing carriage return"],
+  ["abc\u00A0", "non-breaking space"],
   ["bad\u0000value", "control character"],
   ["sés", "non-ASCII"],
   [123, "non-string"],
@@ -49,14 +55,21 @@ test("Given an invalid affinity header, When resolving, Then the hook sessionID 
   );
 });
 
-test("Given a static CommandCode-Session-Id header, When applying, Then the per-session value replaces it", () => {
-  const headers: Record<string, string> = {
-    "CommandCode-Session-Id": "static-value",
-    "X-Session-Id": "ses_parent",
-  };
-  applySessionIdHeader({ sessionID: "ses_child", headers });
-  expect(headers[SESSION_ID_HEADER]).toBe("ses_parent");
-});
+test.each(["CommandCode-Session-Id", "commandcode-session-id", "COMMANDCODE-SESSION-ID"])(
+  "Given a static %s header, When applying, Then the per-session value replaces it in one canonical key",
+  (staticKey) => {
+    const headers: Record<string, string> = {
+      [staticKey]: "static-value",
+      "X-Session-Id": "ses_parent",
+    };
+    applySessionIdHeader({ sessionID: "ses_child", headers });
+    const sessionKeys = Object.keys(headers).filter(
+      (key) => key.toLowerCase() === SESSION_ID_HEADER.toLowerCase(),
+    );
+    expect(sessionKeys).toEqual([SESSION_ID_HEADER]);
+    expect(headers[SESSION_ID_HEADER]).toBe("ses_parent");
+  },
+);
 
 test("Given a missing or invalid session ID, When applying, Then no header is written", () => {
   const headers: Record<string, string> = {};
