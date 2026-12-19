@@ -120,6 +120,30 @@ describe("analyzeReleaseScope", () => {
     }
   });
 
+  test("a bang subject on a product path yields major", () => {
+    const r = repo();
+    r.tag("v0.6.0");
+    try {
+      r.commit("feat!: drop OpenCode V1", { "plugin.ts": "export {}\n" });
+      expect(analyzeReleaseScope(r.root)).toEqual({ level: "major" });
+    } finally {
+      r.cleanup();
+    }
+  });
+
+  test("a BREAKING CHANGE footer on a product path yields major", () => {
+    const r = repo();
+    r.tag("v0.6.0");
+    try {
+      r.commit("feat: send session header\n\nBREAKING CHANGE: V1 support was removed.", {
+        "index.ts": "export {}\n",
+      });
+      expect(analyzeReleaseScope(r.root)).toEqual({ level: "major" });
+    } finally {
+      r.cleanup();
+    }
+  });
+
   test("chore(scope) commits never yield a release even when they touch product files", () => {
     const r = repo();
     r.tag("v0.6.0");

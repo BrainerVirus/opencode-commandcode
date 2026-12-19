@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** OpenCode V1 support is removed; the plugin now requires OpenCode V2 (`plugins` key, `id`/`setup` surface) and sends `CommandCode-Session-Id` per session.
+
 ## [0.14.0] - 2026-12-19
 
 ### Added
