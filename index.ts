@@ -1,5 +1,5 @@
 import { resolveApiKey } from "./src/auth.js";
-import { CommandCodeLanguageModel } from "./src/model.js";
+import { CommandCodeLanguageModel as CommandCodeModel } from "./src/model.js";
 import { findZdrHeader, zdrFromEnvValue } from "./src/zdr.js";
 import plugin from "./plugin.js";
 
@@ -29,7 +29,20 @@ function zdrRequested(headers: Record<string, string> | undefined): boolean {
   return zdrFromEnvValue(findZdrHeader(headers) ?? process.env.CMD_ZDR);
 }
 
-export function createCommandCode(options: CommandCodeProviderOptions = {}) {
+export interface CommandCodeLanguageModel {
+  readonly specificationVersion: "v3";
+  readonly provider: "commandcode";
+  readonly modelId: string;
+  readonly supportedUrls: Record<string, RegExp[]>;
+  // Self-contained public shape: avoids shipping @ai-sdk/provider in the
+  // package's declaration graph while remaining assignable to AI SDK models.
+  doStream(options: any): Promise<any>;
+  doGenerate(options: any): Promise<any>;
+}
+
+export function createCommandCode(options: CommandCodeProviderOptions = {}): {
+  languageModel(modelId: string): CommandCodeLanguageModel;
+} {
   const apiKey = resolveApiKey({ apiKey: options.apiKey, authPaths: options.authPaths });
   if (!apiKey) {
     throw new Error(
@@ -53,7 +66,7 @@ export function createCommandCode(options: CommandCodeProviderOptions = {}) {
           "Zero data retention is only supported on the Command Code Provider API (/provider/v1/*); createCommandCode uses /alpha/generate. Unset CMD_ZDR, or use the OpenCode provider plugin.",
         );
       }
-      return new CommandCodeLanguageModel(modelId, {
+      return new CommandCodeModel(modelId, {
         apiKey,
         baseURL: typeof options.baseURL === "string" ? options.baseURL : undefined,
         headers,

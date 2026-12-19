@@ -14,6 +14,7 @@ const REQUIRED = [
   "package.json",
 ];
 const FORBIDDEN = ["tests/", "docs/", ".github/", "src/", "plugin.ts", "index.ts"];
+const EXTERNAL_PUBLIC_TYPES = ["@ai-sdk/provider", "zod", "ai"];
 
 const dir = mkdtempSync(join(tmpdir(), "cc-pack-"));
 try {
@@ -39,6 +40,15 @@ try {
   for (const banned of FORBIDDEN) {
     if (files.some((f) => f === banned || f.startsWith(banned))) {
       throw new Error(`tarball must not include ${banned}`);
+    }
+  }
+  const publicTypes = execSync(
+    `tar -xzOf ${JSON.stringify(join(dir, tgz))} package/dist/index.d.ts`,
+    { encoding: "utf-8" },
+  );
+  for (const external of EXTERNAL_PUBLIC_TYPES) {
+    if (new RegExp(`from\\s+["']${external.replace("/", "\\/")}["']`).test(publicTypes)) {
+      throw new Error(`public dist/index.d.ts must not import optional external type ${external}`);
     }
   }
   const pkgJson = JSON.parse(
