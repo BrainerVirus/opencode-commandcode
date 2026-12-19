@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 // Build the self-contained OpenCode plugin entry (dist/plugin.js).
-// Bundles src/entry.ts (plugin default + V1 server + AI-SDK factory) for
+// Bundles src/entry.ts (V2 plugin default + AI-SDK factory) for
 // node ESM; the `ai` package stays external and node builtins stay external
 // via --target node. Runtime imports (currently zod) are bundled into
 // dist/plugin.js — keep them minimal, dist size is release-noted (see AGENTS.md).

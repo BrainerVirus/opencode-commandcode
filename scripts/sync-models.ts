@@ -8,7 +8,7 @@ import {
   statSync,
 } from "fs";
 import { join } from "path";
-import { homedir, tmpdir } from "os";
+import { tmpdir } from "os";
 import { execSync } from "child_process";
 import { isDeepStrictEqual } from "node:util";
 import {
@@ -17,7 +17,6 @@ import {
   extractCostData,
   buildCostMap,
   filterCatalogByAvailability,
-  generateOpencodeModels,
   loadCatalogFromBundle,
   loadCatalogFromLocalCommandCode,
   parseAvailabilityModels,
@@ -256,7 +255,6 @@ const MODELS_JSON = join(PROJECT_ROOT, "models.json");
 const VERSION_PATH = join(PROJECT_ROOT, "_version.txt");
 const MANIFEST_PATH = join(PROJECT_ROOT, "manifest.json");
 const PACKAGE_JSON = join(PROJECT_ROOT, "package.json");
-const GLOBAL_CONFIG = join(homedir(), ".config", "opencode", "opencode.jsonc");
 const TMP_DIR = join(tmpdir(), "cc-model-sync");
 
 async function fetchLatestBundle(): Promise<{ source: string; version: string }> {
@@ -295,72 +293,8 @@ async function fetchLatestBundle(): Promise<{ source: string; version: string }>
   return { source, version };
 }
 
-function stripJsonc(input: string): string {
-  let out = "";
-  let i = 0;
-  while (i < input.length) {
-    const ch = input[i];
-    if (ch === '"') {
-      const start = i;
-      i++;
-      while (i < input.length && input[i] !== '"') {
-        if (input[i] === "\\") i++;
-        i++;
-      }
-      i++;
-      out += input.slice(start, i);
-    } else if (ch === "/" && input[i + 1] === "/") {
-      while (i < input.length && input[i] !== "\n") i++;
-    } else if (ch === "/" && input[i + 1] === "*") {
-      i += 2;
-      while (i < input.length && !(input[i] === "*" && input[i + 1] === "/")) i++;
-      i += 2;
-    } else {
-      out += ch;
-      i++;
-    }
-  }
-  return out.replace(/,\s*([}\]])/g, "$1");
-}
-
-function updateGlobalConfig(modelsObj: Record<string, unknown>) {
-  if (!existsSync(GLOBAL_CONFIG)) {
-    console.log(`  Global config not found at ${GLOBAL_CONFIG}, skipping`);
-    return;
-  }
-
-  const raw = readFileSync(GLOBAL_CONFIG, "utf-8");
-  const jsonStr = stripJsonc(raw);
-
-  let config: any;
-  try {
-    config = JSON.parse(jsonStr);
-  } catch {
-    console.error("  Failed to parse global config as JSON after stripping comments");
-    return;
-  }
-
-  if (!config.provider) config.provider = {};
-  if (!config.provider.commandcode) {
-    config.provider.commandcode = {
-      // V1 `npm` is an AI SDK package (not this plugin package) and the
-      // OpenAI-compatible SDK needs the Provider API base URL.
-      npm: "@ai-sdk/openai-compatible",
-      name: "Command Code",
-      env: ["COMMANDCODE_API_KEY"],
-      options: { baseURL: "https://api.commandcode.ai/provider/v1" },
-    };
-  }
-  config.provider.commandcode.models = modelsObj;
-
-  const output = JSON.stringify(config, null, 2) + "\n";
-  writeFileSync(GLOBAL_CONFIG, output, "utf-8");
-  console.log(`  Updated ${GLOBAL_CONFIG}`);
-}
-
 async function main() {
   const args = process.argv.slice(2);
-  const shouldUpdateGlobal = args.includes("--update-global");
   const forceRemote = args.includes("--remote");
 
   console.log("Fetching callable model availability...");
@@ -370,14 +304,14 @@ async function main() {
   console.log("Fetching official pricing page...");
   const official = resolveOfficialPricing(await fetchOfficialPricingHtml());
   await runOfficialPricingStep(official, (rows) =>
-    syncCatalog(vendorModels, rows, { forceRemote, shouldUpdateGlobal }),
+    syncCatalog(vendorModels, rows, { forceRemote }),
   );
 }
 
 async function syncCatalog(
   vendorModels: ProviderModelMetadata[],
   officialRows: OfficialModelRow[],
-  { forceRemote, shouldUpdateGlobal }: { forceRemote: boolean; shouldUpdateGlobal: boolean },
+  { forceRemote }: { forceRemote: boolean },
 ) {
   const availableIds = vendorModels.map((model) => model.id);
   const vendorContextLengths = new Map<string, number>();
@@ -523,13 +457,6 @@ async function syncCatalog(
   writeFileSync(VERSION_PATH, `${artifacts.version}\n`, "utf-8");
   writeManifest(MANIFEST_PATH, artifacts.manifest);
 
-  const modelsObj = generateOpencodeModels(artifacts.models);
-
-  if (shouldUpdateGlobal) {
-    console.log("Updating global config...");
-    updateGlobalConfig(modelsObj);
-  }
-
   console.log("\nModel list:");
   for (const entry of entries) {
     const cost = `$${entry.cost.input}/$${entry.cost.output}`;
@@ -539,10 +466,6 @@ async function syncCatalog(
     console.log(
       `  ${entry.tier.padEnd(12)} ${entry.id.padEnd(35)} ${entry.name.padEnd(25)} ${cost}${efforts}`,
     );
-  }
-
-  if (!shouldUpdateGlobal) {
-    console.log(`\nRun with --update-global to update ${GLOBAL_CONFIG}`);
   }
 
   console.log("\nDone.");

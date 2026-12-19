@@ -1,6 +1,7 @@
 # Zero data retention request header
 
-Status: implemented
+Status: implemented (V1 injection details below are historical; OpenCode V1 was removed in the
+[2026-12-19 V2-only spec](./2026-12-19-v2-only-session-id.md))
 
 ## Goal
 

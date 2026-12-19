@@ -3,6 +3,10 @@
 Status: shipped (0.7.0, 2026-08-28)
 **Branch:** `feature/2026-08-28-catalog-modalities`
 
+> Historical note (2026-12-19): OpenCode V1 and its `generateOpencodeModels` output were removed;
+> V2 uses `toV2Model` / `generateV2Models` in `src/v2models.ts`. See
+> [specs/2026-12-19-v2-only-session-id.md](../specs/2026-12-19-v2-only-session-id.md).
+
 Parent: [docs/2026-08-28-ci-catalog/spec.md](../2026-08-28-ci-catalog/spec.md)
 
 ## Goals
@@ -41,7 +45,7 @@ flowchart TD
   map --> fetch[Fetch models.dev]
   fetch --> enrich[Union extra inputs on matches only]
   enrich --> json[models.json]
-  json --> emit[generateOpencodeModels]
+  json --> emit[toV2Model / generateV2Models]
 ```
 
 ## Acceptance criteria
@@ -50,7 +54,7 @@ flowchart TD
 - CA-02: `loadCatalogFromBundle` preserves those fields from a minified CLI-shaped catalog.
 - CA-03: `applyModelsDevModalities` keeps CLI vision on ids models.dev does not list.
 - CA-04: models.dev may append extra inputs (e.g. Gemini `video`/`audio`/`pdf`) without removing CLI `text`/`image`.
-- CA-05: `generateOpencodeModels` always emits `attachment` and `modalities`.
+- CA-05: V2 `toV2Model` emits `capabilities.input` from catalog modalities (the removed V1 `generateOpencodeModels` emitted `attachment`/`modalities`).
 - CA-06: README states vision/text-only comes from the CLI catalog.
 
 ## Decisions

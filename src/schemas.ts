@@ -130,12 +130,14 @@ export const AvailabilityPayloadSchema = z
  * Plugin file config (`~/.config/opencode/opencode-commandcode.json`).
  * Deliberately lenient: user config files may carry extra keys, so unknown
  * keys are stripped, and an invalid field falls back on its own without
- * discarding the valid ones. `zdr` fails safe instead: a present but invalid
- * value (e.g. the string "true") keeps ZDR on rather than silently disabling it.
+ * discarding the valid ones. `zdr` and `sessionIdHeader` fail safe instead: a
+ * present but invalid value (e.g. the string "true" or "false") keeps their
+ * provider-compliance default on rather than silently disabling it.
  */
 export const PluginFileConfigSchema = z.object({
   disableModelSync: z.boolean().optional().default(false).catch(false),
   commandCodePackagePath: z.string().optional().default("").catch(""),
   debugStartupLogs: z.boolean().optional().default(false).catch(false),
   zdr: z.boolean().optional().default(false).catch(true),
+  sessionIdHeader: z.boolean().optional().default(true).catch(true),
 });

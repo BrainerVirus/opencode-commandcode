@@ -853,66 +853,6 @@ export function modelApi(entry: Pick<ModelEntry, "id" | "supported_endpoints">):
   return claude ? "messages" : "chat";
 }
 
-export function generateOpencodeModels(entries: ModelEntry[]): Record<string, unknown> {
-  const models: Record<string, unknown> = {};
-  for (const entry of entries) {
-    // Map key = short UI id; `id` on the model = Command Code wire id (same split as V2 modelID).
-    const key = toConfigKey(entry.id);
-    const costObj: Record<string, unknown> = { input: entry.cost.input, output: entry.cost.output };
-    if (entry.cost.cache_read !== undefined) costObj.cache_read = entry.cost.cache_read;
-    if (entry.cost.cache_write !== undefined) costObj.cache_write = entry.cost.cache_write;
-    const contextOver200k =
-      entry.cost.context_over_200k ??
-      entry.cost.tiers?.find((tier) => tier.tier.type === "context" && tier.tier.size === 200000);
-    if (contextOver200k) {
-      costObj.context_over_200k = {
-        input: contextOver200k.input,
-        output: contextOver200k.output,
-        ...(contextOver200k.cache_read !== undefined
-          ? { cache_read: contextOver200k.cache_read }
-          : {}),
-        ...(contextOver200k.cache_write !== undefined
-          ? { cache_write: contextOver200k.cache_write }
-          : {}),
-      };
-    }
-
-    const model: Record<string, unknown> = {
-      id: entry.id,
-      name: modelDisplayName(entry),
-      reasoning: entry.reasoning,
-      tool_call: entry.tool_call,
-      attachment: entry.attachment ?? false,
-      modalities: entry.modalities ?? { input: ["text"], output: ["text"] },
-      cost: costObj,
-      limit: entry.limit,
-      status: entry.status ?? "active",
-    };
-
-    if (entry.family !== undefined) model.family = entry.family;
-    if (entry.release_date !== undefined) model.release_date = entry.release_date;
-
-    const api = modelApi(entry);
-    if (api === "responses") {
-      model.provider = { npm: "@ai-sdk/openai" };
-    } else if (api === "messages") {
-      model.provider = { npm: "@ai-sdk/anthropic" };
-    }
-
-    if (entry.reasoningEfforts && entry.reasoningEfforts.length > 0) {
-      model.reasoningEfforts = entry.reasoningEfforts;
-      const variants: Record<string, Record<string, unknown>> = {};
-      for (const effort of entry.reasoningEfforts) {
-        variants[effort] = { reasoningEffort: effort };
-      }
-      model.variants = variants;
-    }
-
-    models[key] = model;
-  }
-  return models;
-}
-
 export const MODELS_API_URL = "https://api.commandcode.ai/provider/v1/models";
 
 export type ProviderModelMetadata = {

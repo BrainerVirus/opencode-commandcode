@@ -244,6 +244,7 @@ describe("PluginFileConfigSchema", () => {
       commandCodePackagePath: "",
       debugStartupLogs: false,
       zdr: false,
+      sessionIdHeader: true,
     });
   });
 
@@ -253,6 +254,7 @@ describe("PluginFileConfigSchema", () => {
         debugStartupLogs: true,
         commandCodePackagePath: "/opt/command-code",
         zdr: true,
+        sessionIdHeader: false,
         extraKey: "ignored",
       }),
     ).toEqual({
@@ -260,6 +262,7 @@ describe("PluginFileConfigSchema", () => {
       commandCodePackagePath: "/opt/command-code",
       debugStartupLogs: true,
       zdr: true,
+      sessionIdHeader: false,
     });
   });
 
@@ -269,6 +272,7 @@ describe("PluginFileConfigSchema", () => {
       commandCodePackagePath: "",
       debugStartupLogs: false,
       zdr: false,
+      sessionIdHeader: true,
     });
   });
 
@@ -278,6 +282,7 @@ describe("PluginFileConfigSchema", () => {
       commandCodePackagePath: "",
       debugStartupLogs: false,
       zdr: true,
+      sessionIdHeader: true,
     });
     expect(
       PluginFileConfigSchema.parse({ commandCodePackagePath: "/opt/cc", disableModelSync: 1 }),
@@ -286,6 +291,7 @@ describe("PluginFileConfigSchema", () => {
       commandCodePackagePath: "/opt/cc",
       debugStartupLogs: false,
       zdr: false,
+      sessionIdHeader: true,
     });
   });
 
@@ -294,5 +300,12 @@ describe("PluginFileConfigSchema", () => {
       expect(PluginFileConfigSchema.parse({ zdr }).zdr).toBe(true);
     }
     expect(PluginFileConfigSchema.parse({ zdr: false }).zdr).toBe(false);
+  });
+
+  test("a present but invalid sessionIdHeader value fails safe to on", () => {
+    for (const sessionIdHeader of ["true", "false", 1, null]) {
+      expect(PluginFileConfigSchema.parse({ sessionIdHeader }).sessionIdHeader).toBe(true);
+    }
+    expect(PluginFileConfigSchema.parse({ sessionIdHeader: false }).sessionIdHeader).toBe(false);
   });
 });

@@ -4,35 +4,13 @@ import { tmpdir } from "os";
 import { dirname, join } from "path";
 import { fileURLToPath } from "url";
 import { writeCatalogCache, type ModelEntry } from "@/src/startup.ts";
-import { withPluginConfigFile } from "@/tests/helpers/plugin-config.ts";
 
-type PluginResult = {
-  config: (config: Record<string, unknown>) => Promise<void>;
-  auth: {
-    provider: string;
-    methods: Array<{
-      type: string;
-      label: string;
-      authorize: (
-        inputs: Record<string, unknown> | undefined,
-      ) => Promise<{ type: string; key?: string }>;
-    }>;
-    loader: (
-      getAuth: () => Promise<{ type: string; key?: string } | null>,
-    ) => Promise<Record<string, unknown>>;
-  };
+type SetupPlugin = {
+  id: string;
+  setup: (ctx: unknown) => Promise<unknown>;
 };
 
-type PluginModule = {
-  server: () => Promise<PluginResult>;
-  default: {
-    id: string;
-    setup: (ctx: unknown) => Promise<unknown>;
-    server: () => Promise<PluginResult>;
-  };
-};
-
-let pluginFn: PluginModule["default"];
+let plugin: SetupPlugin;
 let testStateDir: string;
 let prevStateDir: string | undefined;
 
@@ -60,12 +38,47 @@ function restoreBundledCatalog(): void {
   if (existsSync(modelsBackup)) renameSync(modelsBackup, modelsPath);
 }
 
+type SetupCapture = { added: any; models: any };
+
+function makeSetupCtx(): { ctx: any; captured: SetupCapture } {
+  const captured: SetupCapture = { added: null, models: null };
+  const ctx = {
+    provider: {
+      transform: async (fn: (editor: any) => void) => {
+        fn({
+          get: () => undefined,
+          add: (input: any) => {
+            captured.added = input;
+          },
+          update: (_id: string, fn2: (provider: any) => void) => {
+            fn2({ id: "commandcode", settings: {} });
+          },
+          models: {
+            set: (_id: string, models: any) => {
+              captured.models = models;
+            },
+          },
+        });
+      },
+    },
+    integration: {
+      transform: async (fn: (editor: any) => void) => {
+        fn({ method: { update: () => {} } });
+      },
+    },
+    session: {
+      hook: async () => {},
+    },
+  };
+  return { ctx, captured };
+}
+
 beforeAll(async () => {
   testStateDir = mkdtempSync(join(tmpdir(), "cc-plugin-state-"));
   prevStateDir = process.env.COMMANDCODE_PROVIDER_STATE_DIR;
   process.env.COMMANDCODE_PROVIDER_STATE_DIR = testStateDir;
   const mod = await import("@/plugin.ts");
-  pluginFn = mod.server;
+  plugin = mod.default;
 });
 
 afterAll(() => {
@@ -75,279 +88,9 @@ afterAll(() => {
   restoreBundledCatalog();
 });
 
-test("plugin returns correct provider name", async () => {
-  const plugin = await pluginFn();
-  expect(plugin.auth.provider).toBe("commandcode");
-});
-
-test("authorize returns success with valid key", async () => {
-  const plugin = await pluginFn();
-  const result = await plugin.auth.methods[0].authorize({ key: "sk-valid-key" });
-  expect(result.type).toBe("success");
-  expect((result as Record<string, unknown>).key).toBe("sk-valid-key");
-});
-
-test("authorize returns failed with empty key", async () => {
-  const plugin = await pluginFn();
-  const result = await plugin.auth.methods[0].authorize({ key: "   " });
-  expect(result.type).toBe("failed");
-});
-
-test("authorize returns failed with undefined key", async () => {
-  const plugin = await pluginFn();
-  const result = await plugin.auth.methods[0].authorize({ key: undefined });
-  expect(result.type).toBe("failed");
-});
-
-test("authorize returns failed with missing inputs", async () => {
-  const plugin = await pluginFn();
-  const result = await plugin.auth.methods[0].authorize(undefined);
-  expect(result.type).toBe("failed");
-});
-
-test("authorize handles non-string key", async () => {
-  const plugin = await pluginFn();
-  const result = await plugin.auth.methods[0].authorize({ key: 123 as unknown as string });
-  expect(result.type).toBe("failed");
-});
-
-test("loader returns apiKey on successful auth", async () => {
-  const plugin = await pluginFn();
-  const result = await plugin.auth.loader(async () => ({
-    type: "api",
-    key: "sk-loaded-key",
-  }));
-  expect(result).toEqual({ apiKey: "sk-loaded-key" });
-});
-
-test("loader returns empty object on null auth", async () => {
-  const plugin = await pluginFn();
-  const result = await plugin.auth.loader(async () => null);
-  expect(result).toEqual({});
-});
-
-test("loader returns empty object on wrong auth type", async () => {
-  const plugin = await pluginFn();
-  const result = await plugin.auth.loader(
-    async () =>
-      ({
-        type: "oauth",
-        key: "some-token",
-      }) as Record<string, unknown>,
-  );
-  expect(result).toEqual({});
-});
-
-test("loader returns empty object when getAuth throws", async () => {
-  const plugin = await pluginFn();
-  const result = await plugin.auth.loader(async () => {
-    throw new Error("auth failed");
-  });
-  expect(result).toEqual({});
-});
-
-test("config hook registers provider with npm and models", async () => {
-  const plugin = await pluginFn();
-  const config: Record<string, unknown> = {
-    provider: { commandcode: {} },
-  };
-  await plugin.config(config);
-
-  const cc = (config.provider as Record<string, Record<string, unknown>>).commandcode;
-  // V1 `npm` is an AI SDK package name (the plugin package is not the SDK; see
-  // docs/2026-08-28-ci-catalog/spec.md:20) and the OpenAI-compatible SDK needs the
-  // Provider API base URL to reach Command Code.
-  expect(cc.npm).toBe("@ai-sdk/openai-compatible");
-  expect(cc.name).toBe("Command Code");
-  expect(cc.env).toEqual(["COMMANDCODE_API_KEY"]);
-  expect((cc.options as Record<string, unknown>).baseURL).toBe(
-    "https://api.commandcode.ai/provider/v1",
-  );
-  expect(cc.models).toBeDefined();
-  const models = cc.models as Record<string, unknown>;
-  expect(Object.keys(models).length).toBeGreaterThan(0);
-});
-
-test("config hook does not overwrite existing npm field", async () => {
-  const plugin = await pluginFn();
-  const config: Record<string, unknown> = {
-    provider: { commandcode: { npm: "custom-package" } },
-  };
-  await plugin.config(config);
-
-  const cc = (config.provider as Record<string, Record<string, unknown>>).commandcode;
-  expect(cc.npm).toBe("custom-package");
-  // Custom transports own their options; the default baseURL only applies to the
-  // OpenAI-compatible SDK path.
-  expect(cc.options).toBeUndefined();
-});
-
-test("config hook does not overwrite existing options baseURL", async () => {
-  const plugin = await pluginFn();
-  const config: Record<string, unknown> = {
-    provider: {
-      commandcode: {
-        npm: "@ai-sdk/openai-compatible",
-        options: { baseURL: "https://proxy.example/v1" },
-      },
-    },
-  };
-  await plugin.config(config);
-
-  const cc = (config.provider as Record<string, Record<string, unknown>>).commandcode;
-  expect((cc.options as Record<string, unknown>).baseURL).toBe("https://proxy.example/v1");
-});
-
-test("config hook does not overwrite existing models", async () => {
-  const plugin = await pluginFn();
-  const config: Record<string, unknown> = {
-    provider: { commandcode: { models: { "my-model": { id: "my-model" } } } },
-  };
-  await plugin.config(config);
-
-  const cc = (config.provider as Record<string, Record<string, unknown>>).commandcode;
-  const models = cc.models as Record<string, unknown>;
-  expect(Object.keys(models)).toEqual(["my-model"]);
-});
-
-test("config hook creates provider block if missing", async () => {
-  const plugin = await pluginFn();
-  const config: Record<string, unknown> = {};
-  await plugin.config(config);
-
-  expect(config.provider).toBeDefined();
-  const cc = (config.provider as Record<string, Record<string, unknown>>).commandcode;
-  expect(cc).toBeDefined();
-  expect(cc.npm).toBe("@ai-sdk/openai-compatible");
-  expect((cc.options as Record<string, unknown>).baseURL).toBe(
-    "https://api.commandcode.ai/provider/v1",
-  );
-});
-
-test("CMD_ZDR=1 adds the ZDR header to the V1 provider options", async () => {
-  const prev = process.env.CMD_ZDR;
-  process.env.CMD_ZDR = "1";
-  try {
-    const plugin = await pluginFn();
-    const config: Record<string, unknown> = { provider: { commandcode: {} } };
-    await plugin.config(config);
-
-    const cc = (config.provider as Record<string, Record<string, unknown>>).commandcode;
-    const options = cc.options as Record<string, unknown>;
-    expect(options.baseURL).toBe("https://api.commandcode.ai/provider/v1");
-    expect(options.headers).toEqual({ "x-cmd-zdr": "1" });
-  } finally {
-    if (prev === undefined) delete process.env.CMD_ZDR;
-    else process.env.CMD_ZDR = prev;
-  }
-});
-
-test("ZDR opt-in keeps user headers, and an explicit user ZDR value wins", async () => {
-  const prev = process.env.CMD_ZDR;
-  process.env.CMD_ZDR = "1";
-  try {
-    const plugin = await pluginFn();
-    const config: Record<string, unknown> = {
-      provider: {
-        commandcode: {
-          npm: "@ai-sdk/openai-compatible",
-          options: { headers: { "x-other": "yes", "x-cmd-zdr": "0" } },
-        },
-      },
-    };
-    await plugin.config(config);
-
-    const cc = (config.provider as Record<string, Record<string, unknown>>).commandcode;
-    const options = cc.options as Record<string, unknown>;
-    expect(options.baseURL).toBe("https://api.commandcode.ai/provider/v1");
-    expect(options.headers).toEqual({ "x-cmd-zdr": "0", "x-other": "yes" });
-  } finally {
-    if (prev === undefined) delete process.env.CMD_ZDR;
-    else process.env.CMD_ZDR = prev;
-  }
-});
-
-test("a mixed-case user ZDR header wins and collapses to lowercase on V1", async () => {
-  const prev = process.env.CMD_ZDR;
-  process.env.CMD_ZDR = "1";
-  try {
-    const plugin = await pluginFn();
-    const config: Record<string, unknown> = {
-      provider: { commandcode: { options: { headers: { "X-Cmd-Zdr": "0", "x-other": "yes" } } } },
-    };
-    await plugin.config(config);
-
-    const cc = (config.provider as Record<string, Record<string, unknown>>).commandcode;
-    const options = cc.options as Record<string, unknown>;
-    expect(options.headers).toEqual({ "x-cmd-zdr": "0", "x-other": "yes" });
-  } finally {
-    if (prev === undefined) delete process.env.CMD_ZDR;
-    else process.env.CMD_ZDR = prev;
-  }
-});
-
-test("config zdr survives an invalid sibling field on V1", async () => {
-  await withPluginConfigFile({ zdr: true, debugStartupLogs: "false" }, async () => {
-    const plugin = await pluginFn();
-    const config: Record<string, unknown> = { provider: { commandcode: {} } };
-    await plugin.config(config);
-
-    const cc = (config.provider as Record<string, Record<string, unknown>>).commandcode;
-    const options = cc.options as Record<string, unknown>;
-    expect(options.headers).toEqual({ "x-cmd-zdr": "1" });
-  });
-});
-
-test("an invalid config zdr value fails safe to on for V1", async () => {
-  await withPluginConfigFile({ zdr: "true" }, async () => {
-    const plugin = await pluginFn();
-    const config: Record<string, unknown> = { provider: { commandcode: {} } };
-    await plugin.config(config);
-
-    const cc = (config.provider as Record<string, Record<string, unknown>>).commandcode;
-    const options = cc.options as Record<string, unknown>;
-    expect(options.headers).toEqual({ "x-cmd-zdr": "1" });
-  });
-});
-
-test("no ZDR header without CMD_ZDR or the config flag", async () => {
-  const prev = process.env.CMD_ZDR;
-  delete process.env.CMD_ZDR;
-  try {
-    const plugin = await pluginFn();
-    const config: Record<string, unknown> = { provider: { commandcode: {} } };
-    await plugin.config(config);
-
-    const cc = (config.provider as Record<string, Record<string, unknown>>).commandcode;
-    expect((cc.options as Record<string, unknown>).headers).toBeUndefined();
-  } finally {
-    if (prev !== undefined) process.env.CMD_ZDR = prev;
-  }
-});
-
-test("CMD_ZDR=1 leaves custom npm transports untouched", async () => {
-  const prev = process.env.CMD_ZDR;
-  process.env.CMD_ZDR = "1";
-  try {
-    const plugin = await pluginFn();
-    const config: Record<string, unknown> = {
-      provider: { commandcode: { npm: "custom-package" } },
-    };
-    await plugin.config(config);
-
-    const cc = (config.provider as Record<string, Record<string, unknown>>).commandcode;
-    expect(cc.npm).toBe("custom-package");
-    expect(cc.options).toBeUndefined();
-  } finally {
-    if (prev === undefined) delete process.env.CMD_ZDR;
-    else process.env.CMD_ZDR = prev;
-  }
-});
-
 test("startup summary uses bundled manifest version and status", async () => {
-  const plugin = await pluginFn();
-  const config: Record<string, unknown> = { provider: { commandcode: {} } };
-  await plugin.config(config);
+  const { ctx } = makeSetupCtx();
+  await plugin.setup(ctx);
   const summary = JSON.parse(readFileSync(join(testStateDir, "startup.json"), "utf-8"));
   const manifest = JSON.parse(readFileSync(join(repoRoot, "manifest.json"), "utf-8")) as {
     status: string;
@@ -376,7 +119,7 @@ test("hermetic: loadCatalogEntries with injected env matches the live bundled lo
   expect(load.models.length).toBeGreaterThan(20);
 });
 
-test("config does not write to stdout or stderr by default", async () => {
+test("V2 setup does not write to stdout or stderr by default", async () => {
   const logs: unknown[][] = [];
   const warns: unknown[][] = [];
   const origLog = console.log;
@@ -388,59 +131,46 @@ test("config does not write to stdout or stderr by default", async () => {
     warns.push(args);
   };
   try {
-    const plugin = await pluginFn();
-    const config: Record<string, unknown> = { provider: { commandcode: {} } };
-    await plugin.config(config);
+    const { ctx, captured } = makeSetupCtx();
+    await plugin.setup(ctx);
     expect(logs).toEqual([]);
     expect(warns).toEqual([]);
-    const cc = (config.provider as Record<string, Record<string, unknown>>).commandcode;
-    expect(cc.models).toBeDefined();
-    expect(Object.keys(cc.models as object).length).toBeGreaterThan(0);
+    expect(captured.added.models.length).toBeGreaterThan(0);
   } finally {
     console.log = origLog;
     console.warn = origWarn;
   }
 });
 
-test("config hook attaches reasoning effort variants when available", async () => {
-  const plugin = await pluginFn();
-  const config: Record<string, unknown> = {
-    provider: { commandcode: {} },
-  };
-  await plugin.config(config);
-
-  const cc = (config.provider as Record<string, Record<string, unknown>>).commandcode;
-  const models = cc.models as Record<string, Record<string, unknown>>;
-  const withVariants = Object.values(models).filter(
-    (m) => m.variants && typeof m.variants === "object",
+test("V2 setup attaches reasoning effort variants when available", async () => {
+  const { ctx, captured } = makeSetupCtx();
+  await plugin.setup(ctx);
+  const models = captured.added.models as Array<{
+    variants?: Array<{ id: string; settings: { reasoningEffort?: string } }>;
+  }>;
+  const withVariants = models.filter(
+    (model) => Array.isArray(model.variants) && model.variants.length > 0,
   );
-  // Bundled models.json or local command-code should expose at least one effort list
   expect(withVariants.length).toBeGreaterThan(0);
-  const sample = withVariants[0];
-  const variants = sample.variants as Record<string, { reasoningEffort?: string }>;
-  const keys = Object.keys(variants);
-  expect(keys.length).toBeGreaterThan(0);
-  expect(variants[keys[0]].reasoningEffort).toBe(keys[0]);
+  const variant = withVariants[0].variants![0];
+  expect(typeof variant.id).toBe("string");
+  expect(variant.settings.reasoningEffort).toBe(variant.id);
 });
 
-test("CA-04: registers npm/env with empty models when bundled and cache miss", async () => {
+test("CA-04: registers an empty model list when bundled and cache miss", async () => {
   const emptyDir = mkdtempSync(join(tmpdir(), "cc-ca04-"));
   const prev = process.env.COMMANDCODE_PROVIDER_STATE_DIR;
   process.env.COMMANDCODE_PROVIDER_STATE_DIR = emptyDir;
   hideBundledCatalog();
   try {
-    const plugin = await pluginFn();
-    const config: Record<string, unknown> = { provider: { commandcode: {} } };
-    await plugin.config(config);
+    const { ctx, captured } = makeSetupCtx();
+    await plugin.setup(ctx);
 
-    const cc = (config.provider as Record<string, Record<string, unknown>>).commandcode;
-    expect(cc.npm).toBe("@ai-sdk/openai-compatible");
-    expect(cc.name).toBe("Command Code");
-    expect(cc.env).toEqual(["COMMANDCODE_API_KEY"]);
-    expect((cc.options as Record<string, unknown>).baseURL).toBe(
-      "https://api.commandcode.ai/provider/v1",
-    );
-    expect(cc.models).toEqual({});
+    expect(captured.added.info.id).toBe("commandcode");
+    expect(captured.added.info.name).toBe("Command Code");
+    expect(captured.added.info.env).toEqual(["COMMANDCODE_API_KEY"]);
+    expect(captured.added.info.settings.baseURL).toBe("https://api.commandcode.ai/provider/v1");
+    expect(captured.added.models).toEqual([]);
 
     const summary = JSON.parse(readFileSync(join(emptyDir, "startup.json"), "utf-8"));
     expect(summary.degraded).toBe(true);
@@ -460,12 +190,9 @@ test("CA-05: falls back to last-good cache when bundled catalog unreadable", asy
   process.env.COMMANDCODE_PROVIDER_STATE_DIR = cacheDir;
   hideBundledCatalog();
   try {
-    const plugin = await pluginFn();
-    const config: Record<string, unknown> = { provider: { commandcode: {} } };
-    await plugin.config(config);
-
-    const cc = (config.provider as Record<string, Record<string, unknown>>).commandcode;
-    expect(Object.keys(cc.models as object).length).toBeGreaterThan(0);
+    const { ctx, captured } = makeSetupCtx();
+    await plugin.setup(ctx);
+    expect(captured.added.models.length).toBeGreaterThan(0);
 
     const summary = JSON.parse(readFileSync(join(cacheDir, "startup.json"), "utf-8"));
     expect(summary.catalogSource).toBe("cache");

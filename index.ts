@@ -3,8 +3,8 @@ import { CommandCodeLanguageModel } from "./src/model.js";
 import { findZdrHeader, zdrFromEnvValue } from "./src/zdr.js";
 
 // Re-export the plugin definition so a directory plugin entry (<dir>/index.ts)
-// loads the dual V1+V2 plugin. No cycle: plugin.ts only imports from src/.
-export { default, server } from "./plugin.js";
+// loads the V2 plugin. No cycle: plugin.ts only imports from src/.
+export { default } from "./plugin.js";
 
 export interface CommandCodeProviderOptions {
   name?: string;
