@@ -167,6 +167,7 @@ describe("catalog-sync.yml", () => {
         schedule?: Array<{ cron: string }>;
         workflow_dispatch?: { inputs?: { force?: unknown } };
       };
+      permissions?: Record<string, string>;
       jobs: {
         sync: {
           name?: string;
@@ -177,6 +178,7 @@ describe("catalog-sync.yml", () => {
     expect(wf.on.schedule?.[0]?.cron).toBe("0 */6 * * *");
     expect(wf.on.workflow_dispatch?.inputs?.force).toBeDefined();
     expect(wf.jobs.sync.name).toBe("catalog-pr");
+    expect(wf.permissions).toEqual({ contents: "read", issues: "write" });
     const blob = wf.jobs.sync.steps
       .map((s) => `${s.run ?? ""}\n${JSON.stringify(s.env ?? {})}`)
       .join("\n");
