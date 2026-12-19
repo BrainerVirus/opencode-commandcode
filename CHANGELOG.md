@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-19
+
 ### Added
 
 - Route-aware reasoning variants: Chat uses `reasoningEffort`, Claude Messages uses `thinking` + `effort`, and Responses adds `reasoningSummary: "auto"` + encrypted reasoning include.
