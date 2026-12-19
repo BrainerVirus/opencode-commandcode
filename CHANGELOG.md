@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-19
+
 ### Fixed
 
 - Treat an empty `COMMANDCODE_API_KEY` as absent so a valid `CMD_API_KEY` alias is still resolved.
