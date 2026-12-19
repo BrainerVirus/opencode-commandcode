@@ -511,7 +511,7 @@ describe("applyModelsDevCostTiers", () => {
             },
           },
         },
-        thirdparty: {
+        alpha: {
           models: {
             "given/model": {
               id: "given/model",
@@ -551,7 +551,7 @@ describe("applyModelsDevCostTiers", () => {
             },
           },
         },
-        thirdparty: {
+        alpha: {
           models: {
             "given/model": {
               id: "given/model",
