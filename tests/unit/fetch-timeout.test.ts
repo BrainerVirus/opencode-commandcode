@@ -28,6 +28,37 @@ describe("fetchWithTimeout", () => {
     }
   });
 
+  test("keeps the timeout active while the response body streams", async () => {
+    const server = Bun.serve({
+      port: 0,
+      fetch() {
+        return new Response(
+          new ReadableStream({
+            start(controller) {
+              controller.enqueue(new TextEncoder().encode("partial"));
+              setTimeout(() => {
+                try {
+                  controller.close();
+                } catch {
+                  // request aborted/server stopped before the body finished
+                }
+              }, 200);
+            },
+          }),
+        );
+      },
+    });
+    try {
+      const started = performance.now();
+      await expect(fetchWithTimeout(`http://127.0.0.1:${server.port}/`, {}, 25)).rejects.toThrow(
+        /timed out|abort/i,
+      );
+      expect(performance.now() - started).toBeLessThan(1000);
+    } finally {
+      await server.stop(true);
+    }
+  });
+
   test("clears the timeout once a response resolves", async () => {
     const originalFetch = globalThis.fetch;
     try {
