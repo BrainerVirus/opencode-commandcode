@@ -2,7 +2,7 @@ import { createRequire } from "module";
 import { execSync } from "child_process";
 import { existsSync, readFileSync, statSync } from "fs";
 import { dirname, join, resolve as resolvePath } from "path";
-import { z } from "zod";
+import type { z } from "zod";
 import { AvailabilityPayloadSchema, ModelEntrySchema } from "./schemas.js";
 import { liveEnv, type EnvDeps } from "./env.js";
 import { causeMessage, errResult, okResult, type LoadResult } from "./load-result.js";

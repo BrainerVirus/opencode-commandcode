@@ -2,8 +2,8 @@
 // Build the self-contained OpenCode plugin entry (dist/plugin.js).
 // Bundles src/entry.ts (V2 plugin default + AI-SDK factory) for
 // node ESM; the `ai` package stays external and node builtins stay external
-// via --target node. Runtime imports (currently zod) are bundled into
-// dist/plugin.js — keep them minimal, dist size is release-noted (see AGENTS.md).
+// via --target node. Runtime imports (zod) are bundled into dist/plugin.js —
+// keep them minimal and minified; dist size is release-noted (see AGENTS.md).
 import { spawnSync } from "node:child_process";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
@@ -25,6 +25,7 @@ const build = spawnSync(
     "esm",
     "--external",
     "ai",
+    "--minify",
   ],
   { encoding: "utf8", cwd: ROOT },
 );

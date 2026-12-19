@@ -51,6 +51,9 @@ describe("package.json publish identity", () => {
       bugs?: { url?: string };
       homepage?: string;
       files?: string[];
+      dependencies?: Record<string, string>;
+      peerDependencies?: Record<string, string>;
+      peerDependenciesMeta?: Record<string, { optional?: boolean }>;
       scripts?: Record<string, string>;
       devDependencies?: Record<string, string>;
     }>("package.json");
@@ -60,6 +63,13 @@ describe("package.json publish identity", () => {
     expect(pkg.bugs?.url).toContain("BrainerVirus/opencode-commandcode");
     expect(pkg.homepage).toContain("BrainerVirus/opencode-commandcode");
     expect(pkg.files).toContain("manifest.json");
+    expect(pkg.files).not.toContain("src/");
+    expect(pkg.files).not.toContain("plugin.ts");
+    expect(pkg.files).not.toContain("index.ts");
+    expect(pkg.dependencies).toBeUndefined();
+    expect(pkg.devDependencies?.zod).toBeDefined();
+    expect(pkg.peerDependenciesMeta?.ai?.optional).toBe(true);
+    expect(pkg.peerDependenciesMeta?.zod?.optional).toBe(true);
     expect(pkg.scripts?.["verify:release-candidate"]).toContain("verify-release-candidate.ts");
     expect(pkg.scripts?.lint).toContain("oxlint --deny-warnings");
     expect(pkg.scripts?.format).toContain("oxfmt");
@@ -202,6 +212,14 @@ describe("catalog-sync.yml", () => {
     expect(steps.findIndex((s) => s.name === "Ensure automation labels")).toBeLessThan(
       steps.findIndex((s) => (s.run ?? "").includes("catalog-sync-ci.ts")),
     );
+  });
+});
+
+describe("plugin bundle", () => {
+  test("build script minifies dist/plugin.js", () => {
+    const src = read("scripts/build-plugin.ts");
+    expect(src).toContain('"--minify"');
+    expect(src).toContain("--external");
   });
 });
 

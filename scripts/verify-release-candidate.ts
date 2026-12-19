@@ -8,13 +8,12 @@ import { join } from "path";
 const ROOT = join(import.meta.dir, "..");
 const REQUIRED = [
   "dist/plugin.js",
-  "plugin.ts",
+  "dist/index.d.ts",
   "models.json",
   "manifest.json",
   "package.json",
-  "src/catalog.ts",
 ];
-const FORBIDDEN = ["tests/", "docs/", ".github/"];
+const FORBIDDEN = ["tests/", "docs/", ".github/", "src/", "plugin.ts", "index.ts"];
 
 const dir = mkdtempSync(join(tmpdir(), "cc-pack-"));
 try {

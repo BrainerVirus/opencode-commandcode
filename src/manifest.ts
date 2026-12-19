@@ -1,5 +1,5 @@
 import { writeFileSync } from "fs";
-import { z } from "zod";
+import type { z } from "zod";
 import { ManifestSchema } from "./schemas.js";
 
 export type CatalogStatus = "healthy" | "degraded" | "broken";

@@ -1,7 +1,7 @@
 // OpenCode V2-only plugin entrypoint. Legacy OpenCode V1 server/config support is removed.
 import { readFileSync, existsSync } from "fs";
 import { join } from "path";
-import { z } from "zod";
+import type { z } from "zod";
 import { loadCatalogFromLocalCommandCodeResult, type ModelEntry } from "./src/catalog.js";
 import { readCatalogCacheResult, writeCatalogCache, writeStartupSummary } from "./src/startup.js";
 import { liveEnv, resolveStateDir, type EnvDeps } from "./src/env.js";

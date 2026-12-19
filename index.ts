@@ -1,10 +1,16 @@
 import { resolveApiKey } from "./src/auth.js";
 import { CommandCodeLanguageModel } from "./src/model.js";
 import { findZdrHeader, zdrFromEnvValue } from "./src/zdr.js";
+import plugin from "./plugin.js";
 
 // Re-export the plugin definition so a directory plugin entry (<dir>/index.ts)
 // loads the V2 plugin. No cycle: plugin.ts only imports from src/.
-export { default } from "./plugin.js";
+// The default export is typed structurally so the package's public declaration
+// (`dist/index.d.ts`) does not pull in plugin.ts's internal zod schema types.
+export default plugin as {
+  id: string;
+  setup: (ctx: unknown) => Promise<void>;
+};
 
 export interface CommandCodeProviderOptions {
   name?: string;

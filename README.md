@@ -34,6 +34,7 @@ This package is based on **[FanFan4204/opencode-commandcode-provider](https://gi
 - Zero data retention is **on by default for ZDR-capable models**: the provider carries `x-cmd-zdr: 1` and catalog models marked `zdr: false` receive a per-model `x-cmd-zdr: 0` override so they stay selectable without a guaranteed `422`. Set `zdr: false` (and unset `CMD_ZDR`) to disable ZDR entirely; `CMD_ZDR=1` still force-enables it.
 - Provider compatibility sets `supportsPromptCacheKey: false` by default so OpenAI Responses routes do not send the undocumented `prompt_cache_key` body field; an explicit user compatibility override still wins.
 - Plugin options can be supplied via OpenCode's object-form plugin config (`plugins: [{ package, options }]`) with per-user file/env fallback; `COMMANDCODE_API_KEY` and `CMD_API_KEY` are both accepted env names for auto-connect.
+- The npm package ships only the built `dist/` bundle/declarations, bundled catalog data, README, and CHANGELOG (no `src/` or root sources); `dist/plugin.js` is minified and bundles zod via direct constructor imports, so there are no required runtime npm dependencies (`ai` and `zod` are optional peers for type-checking).
 
 ## How it works
 

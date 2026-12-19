@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Catalog extraction now parses the upstream minified catalog object with a literal reader (`src/catalog-parser.ts`) instead of executing it with `Function(...)`; getter, setter, and method bodies are skipped without running. This removes upstream bundle code execution from CI and local sync.
 - Catalog sync checks out with `persist-credentials: false` and a read-only token, passes the extraction child only a sanitized non-secret environment, temporarily authenticates the catalog push with the PAT, validates the tarball URL host/path, verifies downloaded tarballs against npm `dist.integrity`, enforces fetch timeouts, and extracts in a per-run temp directory.
 
+### Changed
+
+- Minify `dist/plugin.js` and import zod constructors directly, shrinking the bundle from ~737 KB to ~135 KB raw (~40 KB gzip) by dropping unused locale definitions. Move `zod` to devDependencies, mark `ai`/`zod` as optional peers, and ship only `dist/`, catalog data, README, and CHANGELOG in the npm package.
+
 ### Fixed
 
 - Removed dead CLI-bundle cost extraction (`COST_ANCHORS`); the current `command-code` bundle carries no cost rows, and official pricing/docs, free SKUs, and models.dev fill sync-time prices.
