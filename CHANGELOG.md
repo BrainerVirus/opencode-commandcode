@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.2] - 2026-12-19
+
 ### Security
 
 - Catalog extraction now parses the upstream minified catalog object with a literal reader (`src/catalog-parser.ts`) instead of executing it with `Function(...)`; getter, setter, and method bodies are skipped without running. This removes upstream bundle code execution from CI and local sync.
