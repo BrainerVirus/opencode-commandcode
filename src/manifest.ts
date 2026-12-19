@@ -19,10 +19,17 @@ export type UnavailableEntry = {
   reason: "not-listed-by-provider-api";
 };
 
+export type DatedSnapshotEntry = {
+  id: string;
+  officialRowId: string;
+  name: string;
+};
+
 export type CatalogReview = {
   thirdParty: string[];
   free: string[];
   unmatched: string[];
+  datedSnapshots?: DatedSnapshotEntry[];
   unavailable?: UnavailableEntry[];
 };
 

@@ -44,6 +44,7 @@ Degraded reporting is internal: `startup.json` carries `degraded` and `degradedR
 - Catalog entry `id` is the Command Code wire id (for example `deepseek/deepseek-v4.1-flash`) and is what reaches the API. Bare short names 400 as `unsupported_model`.
 - The OpenCode map key (and V2 model `id`) is `toConfigKey(entry.id)` in `src/catalog.ts`: the last `/` segment, lowercased (`deepseek-v4.1-flash`).
 - V2: `{ id: toConfigKey, modelID: entry.id }` (V1's `provider.commandcode.models` map was removed on 2026-12-19).
+- Display names may reflect a dated official snapshot row for a rolling `(latest)` wire ID (e.g. `DeepSeek V4.1 Flash 1214`), but `id`/`modelID`/config key never change and no alias table is introduced; see [dated snapshot labels](./2026-12-19-dated-snapshot-labels.md).
 - No alias table and no state migration: OpenCode owns favorites/recents/variants, and removing a model never edits that state. Persisted selections survive as long as the map key is unchanged.
 - Same-name flavors stay separate entries; the catalog id disambiguates them.
 

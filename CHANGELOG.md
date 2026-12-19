@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Rolling `(latest)` models with a unique, active, price/context/capability-matching dated official row now display the dated snapshot name and release date (for example `DeepSeek V4.1 Flash 1214`) while keeping the stable wire ID and config key; distinct dated wire IDs remain separately selectable.
+
 ## [1.0.0] - 2026-12-19
 
 ### Changed

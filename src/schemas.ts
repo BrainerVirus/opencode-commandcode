@@ -80,6 +80,16 @@ export const ManifestSchema = z.strictObject({
       unmatched: z.array(z.string()),
       /** Live provider IDs with no CLI candidate, synthesized from the official pricing page. */
       apiOnly: z.array(z.string()).optional(),
+      /** Rolling wire IDs displaying a dated official snapshot label, without changing the wire ID. */
+      datedSnapshots: z
+        .array(
+          z.strictObject({
+            id: z.string(),
+            officialRowId: z.string(),
+            name: z.string(),
+          }),
+        )
+        .optional(),
       unavailable: z
         .array(
           z.strictObject({

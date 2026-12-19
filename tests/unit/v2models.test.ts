@@ -132,6 +132,19 @@ test("V2 maps advertised Responses and Messages packages", () => {
   ).toBe("@opencode/ai/providers/anthropic");
 });
 
+test("V2 maps a dated snapshot display name without changing wire or config identity", () => {
+  const model = toV2Model({
+    ...base,
+    id: "deepseek/deepseek-v4.1-flash",
+    name: "DeepSeek V4.1 Flash 1214",
+    release_date: "2026-12-14",
+  });
+  expect(model.id).toBe("deepseek-v4.1-flash");
+  expect(model.modelID).toBe("deepseek/deepseek-v4.1-flash");
+  expect(model.name).toBe("DeepSeek V4.1 Flash 1214");
+  expect(model.time.released).toBe(Date.UTC(2026, 11, 14));
+});
+
 test("V2 maps models.dev release and catalog metadata", () => {
   const model = toV2Model({
     ...base,
