@@ -1,9 +1,10 @@
 # Zero data retention request header
 
-Status: implemented (V1 injection details below are historical; OpenCode V1 was removed in the
-[2026-12-19 V2-only spec](./2026-12-19-v2-only-session-id.md)). Later hardening makes ZDR default
-on for ZDR-capable models and gives models whose rich client-catalog `zdr` flag is false a
-per-model `x-cmd-zdr: 0` override so they remain usable; see
+Status: historical original opt-in design (V1 injection details below are historical; OpenCode V1
+was removed in the [2026-12-19 V2-only spec](./2026-12-19-v2-only-session-id.md)). Later hardening
+**supersedes the opt-in/out-of-scope decisions below**: ZDR now defaults on for ZDR-capable models,
+`zdr: false` + unset `CMD_ZDR` disables it, and models whose rich client-catalog `zdr` flag is false
+get a per-model `x-cmd-zdr: 0` override so they remain visible and usable; see
 [provider metadata hardening](./2026-12-19-provider-metadata-hardening.md).
 
 ## Goal
@@ -17,21 +18,18 @@ Reference: [Command Code Provider API — Zero data retention](https://commandco
 
 ## Decisions
 
-### Opt-in surface
+### Opt-in surface (superseded; current default is on)
 
-ZDR is on when either input is true:
+Originally ZDR was on only when env `CMD_ZDR` parsed as `1`, `true`, `yes`, or `on`, or
+`~/.config/opencode/opencode-commandcode.json` set `"zdr": true`; a missing key was off. Current
+behavior (2026-12-19 hardening): `zdr` defaults `true`, an invalid value fails safe to `true`,
+`zdr: false` with a non-truthy/unset `CMD_ZDR` disables ZDR, and `CMD_ZDR=1` still forces it on.
+`PluginFileConfigSchema` still falls back per field, so an invalid sibling never discards a valid
+`zdr` value. Protocol-level `x-cmd-zdr` remains `1` for supported models; `zdr: false` models get a
+per-model `x-cmd-zdr: 0` override.
 
-- env `CMD_ZDR` parses as `1`, `true`, `yes`, or `on` (trimmed, case-insensitive); every other value — including
-  `"0"`, `"false"`, `""`, and an unset variable — leaves ZDR off; or
-- `~/.config/opencode/opencode-commandcode.json` sets `"zdr": true` (validated by `PluginFileConfigSchema`).
-
-`PluginFileConfigSchema` falls back per field: an invalid sibling (`"debugStartupLogs": "false"`) resets only itself and
-never discards a valid `zdr: true`. `zdr` itself fails safe: a missing key is off, but a present invalid value (the
-string `"true"`, `1`, `null`) is on. A mistaken opt-in at worst surfaces as `422 cmd_zdr_no_providers`; a silently
-dropped one would send prompts to non-ZDR upstreams.
-
-The config flag adds a durable per-machine option; the env var keeps parity with the CLI. No CLI installation is
-required for either.
+The config flag adds a durable per-machine option; the env var keeps parity with the CLI. No CLI
+installation is required for either.
 
 ### Scope: Provider API only
 
@@ -66,10 +64,11 @@ single lowercase key carrying the user's value (the lowercase spelling wins if s
 would reach the wire as `x-cmd-zdr: 1, 0`. When ZDR is off the plugin never creates a `headers` key, so configurations without the opt-in are
 byte-identical to the previous behavior.
 
-## Out of scope
+## Out of scope (historical; superseded for ZDR capability)
 
-- Per-model ZDR selection. The API refuses ZDR-incapable models with `422 cmd_zdr_no_providers`; users who want that
-  granularity can set `providers.commandcode.models.<id>.headers` themselves.
+- Per-model ZDR selection was originally out of scope; the 2026-12-19 hardening now applies `zdr` from the rich
+  client catalog and emits per-model `x-cmd-zdr: 0` overrides for unsupported models. The API still refuses
+  ZDR-incapable models with `422 cmd_zdr_no_providers` if a caller forces ZDR on them manually.
 - Any behavior change for `typesafe/jev`: the decision model is not in the bundled catalog and has no ZDR-capable
   upstream.
 
@@ -78,7 +77,8 @@ byte-identical to the previous behavior.
 Checked on 2026-10-14 against `command-code@1.82.1` and the live Provider API:
 
 - `GET /provider/v1/models` carries no ZDR field. The only per-model keys are `context_length`, `created`, `id`, `name`,
-  `object`, `owned_by`, and `supported_endpoints`.
+  `object`, `owned_by`, and `supported_endpoints`. (The later-used rich endpoint `GET /provider/v1/models?view=client`
+  does expose per-model `zdr` booleans; see [provider metadata hardening](./2026-12-19-provider-metadata-hardening.md).)
 - The CLI bundle does know. `knownModelSupportsZdr()` and `modelSupportsZdr2()` consult two hardcoded denylists of
   models with no ZDR-capable upstream (23 IDs in 1.82.1; 22 are in the current bundled catalog). The CLI uses them to
   swap feature defaults so it never sends a request that would be refused.
