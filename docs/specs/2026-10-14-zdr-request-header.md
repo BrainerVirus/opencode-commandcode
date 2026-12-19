@@ -61,8 +61,10 @@ The header value is always `1` and the key is always the lowercase `x-cmd-zdr`.
 An existing value always wins: a user who sets `headers["x-cmd-zdr"] = "0"` keeps it, and other headers in the same map
 survive untouched. Header names match case-insensitively: every spelling (`X-Cmd-Zdr`, `X-CMD-ZDR`) collapses into the
 single lowercase key carrying the user's value (the lowercase spelling wins if several exist), because two spellings
-would reach the wire as `x-cmd-zdr: 1, 0`. When ZDR is off the plugin never creates a `headers` key, so configurations without the opt-in are
-byte-identical to the previous behavior.
+would reach the wire as `x-cmd-zdr: 1, 0`. The original "when ZDR is off the plugin never creates a `headers` key,
+so configurations without the opt-in are byte-identical" claim is historical/superseded: ZDR now defaults on
+(`zdr: false` plus unset `CMD_ZDR` disables it) and unsupported models carry per-model `x-cmd-zdr: 0` overrides; see
+[provider metadata hardening](./2026-12-19-provider-metadata-hardening.md).
 
 ## Out of scope (historical; superseded for ZDR capability)
 

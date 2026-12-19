@@ -31,6 +31,15 @@ test("COMMANDCODE_API_KEY wins over CMD_API_KEY when both are set", () => {
   expect(resolveApiKey({})).toBe("sk-primary");
 });
 
+test("an empty COMMANDCODE_API_KEY falls through to a valid CMD_API_KEY", () => {
+  process.env.COMMANDCODE_API_KEY = "";
+  process.env.CMD_API_KEY = "sk-alias";
+  expect(resolveApiKey({})).toBe("sk-alias");
+  expect(resolveApiKey({ env: { COMMANDCODE_API_KEY: "", CMD_API_KEY: "sk-options-alias" } })).toBe(
+    "sk-options-alias",
+  );
+});
+
 test("explicit apiKey takes priority over env var", () => {
   process.env.COMMANDCODE_API_KEY = "sk-from-env";
   const result = resolveApiKey({ apiKey: "sk-explicit" });

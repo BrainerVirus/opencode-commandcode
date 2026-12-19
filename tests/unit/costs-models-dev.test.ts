@@ -54,6 +54,32 @@ describe("parseModelsDev + applyModelsDevCosts", () => {
     expect([...filled]).toEqual(["google/gemini-3.5-flash"]);
   });
 
+  test("falls back to a third-party row with price when the commandcode row omits it", () => {
+    const rows = parseModelsDev(
+      JSON.stringify({
+        alpha: {
+          models: {
+            "given/model": {
+              id: "given/model",
+              name: "Given Model",
+              cost: { input: 3, output: 9, cache_read: 0.3 },
+            },
+          },
+        },
+        commandcode: {
+          models: {
+            "given/model": { id: "given/model", name: "Given Model" },
+          },
+        },
+      }),
+    );
+    const entry = model({ id: "given/model", name: "Given Model" });
+    const filled = new Set<string>();
+    expect(applyModelsDevCosts([entry], rows, new Set(), filled)).toBe(1);
+    expect(entry.cost).toEqual({ input: 3, output: 9, cache_read: 0.3 });
+    expect([...filled]).toEqual(["given/model"]);
+  });
+
   test("does not apply models.dev prices to Command Code free SKUs", () => {
     const models = [
       model({
