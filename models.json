@@ -1456,18 +1456,12 @@
     "name": "Ergo 1.0",
     "tier": "open-source",
     "reasoning": true,
-    "reasoningEfforts": [
-      "low",
-      "medium",
-      "high",
-      "xhigh",
-      "max"
-    ],
     "tool_call": true,
     "cost": {
       "input": 1,
       "output": 3,
-      "cache_read": 0.03
+      "cache_read": 0.03,
+      "cache_write": 1.25
     },
     "limit": {
       "context": 1048576,
@@ -1488,8 +1482,7 @@
     "zdr": true,
     "supported_endpoints": [
       "/chat/completions",
-      "/responses",
-      "/messages"
+      "/responses"
     ]
   },
   {
