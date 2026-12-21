@@ -2671,6 +2671,7 @@
     },
     "family": "inkling-mini",
     "release_date": "2026-11-20",
+    "status": "beta",
     "temperature": true,
     "zdr": true,
     "supported_endpoints": [
