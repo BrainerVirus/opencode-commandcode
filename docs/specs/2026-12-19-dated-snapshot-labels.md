@@ -32,7 +32,12 @@ matched to it, so the picker states which version the alias serves.
 ### Matching rules (`src/costs-docs.ts resolveDatedSnapshots`)
 
 For each live model matched to an official row whose name ends in `(latest)` and whose
-live name (when present) also ends in `(latest)`:
+live name (when present) also ends in `(latest)`, prefer a valid `MMDD` immediately
+before `(latest)` on the active official row. Keep the date in the display name,
+drop `(latest)`, and record the actual rolling row ID in the manifest. Use
+`<base>-MMDD` only for the models.dev metadata lookup.
+
+Otherwise, look for a separate dated row:
 
 - candidate dated rows share the exact base id prefix plus a `-MMDD` suffix
   (`01`–`12` month, `01`–`31` day);
