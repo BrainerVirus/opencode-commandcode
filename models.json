@@ -1383,7 +1383,7 @@
   },
   {
     "id": "deepseek/deepseek-v4.1-flash",
-    "name": "DeepSeek V4.1 Flash 1214",
+    "name": "DeepSeek V4.1 Flash (latest)",
     "tier": "open-source",
     "reasoning": true,
     "reasoningEfforts": [
@@ -1400,7 +1400,8 @@
     },
     "limit": {
       "context": 1000000,
-      "output": 65536
+      "output": 65536,
+      "input": 1000000
     },
     "attachment": true,
     "modalities": {
@@ -1413,7 +1414,7 @@
       ]
     },
     "family": "deepseek-flash",
-    "release_date": "2026-12-14",
+    "release_date": "2026-09-10",
     "temperature": true,
     "zdr": true,
     "supported_endpoints": [
