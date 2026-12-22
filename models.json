@@ -375,6 +375,47 @@
     ]
   },
   {
+    "id": "claude-opus-5-6",
+    "name": "Claude Opus 5.6",
+    "tier": "premium",
+    "reasoning": true,
+    "tool_call": true,
+    "cost": {
+      "input": 4,
+      "output": 20,
+      "cache_read": 0.2,
+      "cache_write": 5
+    },
+    "limit": {
+      "context": 1000000,
+      "output": 65536
+    },
+    "supported_endpoints": [
+      "/messages"
+    ],
+    "attachment": true,
+    "modalities": {
+      "input": [
+        "text",
+        "image"
+      ],
+      "output": [
+        "text"
+      ]
+    },
+    "family": "claude-opus",
+    "release_date": "2026-12-21",
+    "temperature": false,
+    "zdr": false,
+    "reasoningEfforts": [
+      "low",
+      "medium",
+      "high",
+      "xhigh",
+      "max"
+    ]
+  },
+  {
     "id": "claude-sonnet-4-6",
     "name": "Claude Sonnet 4.6",
     "tier": "premium",
@@ -1145,24 +1186,24 @@
     ]
   },
   {
-    "id": "stealth/crux-alpha:free",
-    "name": "Crux Alpha",
+    "id": "claude-sonnet-5-6",
+    "name": "Claude Sonnet 5.6",
     "tier": "open-source",
     "reasoning": true,
-    "reasoningEfforts": [
-      "off",
-      "high"
-    ],
     "tool_call": true,
     "cost": {
-      "input": 0,
-      "output": 0,
-      "cache_read": 0
+      "input": 2,
+      "output": 10,
+      "cache_read": 0.1,
+      "cache_write": 2.5
     },
     "limit": {
-      "context": 1048576,
+      "context": 1000000,
       "output": 65536
     },
+    "supported_endpoints": [
+      "/messages"
+    ],
     "attachment": true,
     "modalities": {
       "input": [
@@ -1173,9 +1214,16 @@
         "text"
       ]
     },
-    "zdr": false,
-    "supported_endpoints": [
-      "/chat/completions"
+    "family": "claude-sonnet",
+    "release_date": "2026-12-21",
+    "temperature": false,
+    "zdr": true,
+    "reasoningEfforts": [
+      "low",
+      "medium",
+      "high",
+      "xhigh",
+      "max"
     ]
   },
   {
@@ -4537,6 +4585,44 @@
     "supported_endpoints": [
       "/chat/completions",
       "/responses"
+    ]
+  },
+  {
+    "id": "subquadratic/subq-savant-1.5",
+    "name": "SubQ Savant 1.5",
+    "tier": "open-source",
+    "reasoning": true,
+    "tool_call": true,
+    "cost": {
+      "input": 0.1,
+      "output": 0.5,
+      "cache_read": 0.01
+    },
+    "limit": {
+      "context": 4194304,
+      "output": 65536
+    },
+    "supported_endpoints": [
+      "/chat/completions"
+    ],
+    "attachment": true,
+    "modalities": {
+      "input": [
+        "text",
+        "image"
+      ],
+      "output": [
+        "text"
+      ]
+    },
+    "family": "subq-savant",
+    "release_date": "2026-12-21",
+    "temperature": false,
+    "zdr": true,
+    "reasoningEfforts": [
+      "low",
+      "high",
+      "max"
     ]
   },
   {
