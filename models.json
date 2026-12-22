@@ -1227,6 +1227,40 @@
     ]
   },
   {
+    "id": "stealth/crux-alpha:free",
+    "name": "Crux Alpha",
+    "tier": "open-source",
+    "reasoning": true,
+    "reasoningEfforts": [
+      "off",
+      "high"
+    ],
+    "tool_call": true,
+    "cost": {
+      "input": 0,
+      "output": 0,
+      "cache_read": 0
+    },
+    "limit": {
+      "context": 1048576,
+      "output": 65536
+    },
+    "attachment": true,
+    "modalities": {
+      "input": [
+        "text",
+        "image"
+      ],
+      "output": [
+        "text"
+      ]
+    },
+    "zdr": false,
+    "supported_endpoints": [
+      "/chat/completions"
+    ]
+  },
+  {
     "id": "deepseek/deepseek-v4-flash",
     "name": "DeepSeek V4 Flash (latest)",
     "tier": "open-source",
@@ -1383,7 +1417,7 @@
   },
   {
     "id": "deepseek/deepseek-v4.1-flash",
-    "name": "DeepSeek V4.1 Flash (latest)",
+    "name": "DeepSeek V4.1 Flash 1214",
     "tier": "open-source",
     "reasoning": true,
     "reasoningEfforts": [
@@ -1400,8 +1434,7 @@
     },
     "limit": {
       "context": 1000000,
-      "output": 65536,
-      "input": 1000000
+      "output": 65536
     },
     "attachment": true,
     "modalities": {
@@ -1414,7 +1447,7 @@
       ]
     },
     "family": "deepseek-flash",
-    "release_date": "2026-09-10",
+    "release_date": "2026-12-14",
     "temperature": true,
     "zdr": true,
     "supported_endpoints": [
@@ -4618,6 +4651,7 @@
     },
     "family": "subq-savant",
     "release_date": "2026-12-21",
+    "status": "beta",
     "temperature": false,
     "zdr": true,
     "reasoningEfforts": [
