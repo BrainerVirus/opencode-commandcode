@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Catalog sync preserves snapshot labels such as DeepSeek V4.1 Flash 1214 when Command Code puts the date directly in the rolling pricing row.
+
 ## [1.2.6] - 2026-12-22
 
 ## [1.2.5] - 2026-12-22

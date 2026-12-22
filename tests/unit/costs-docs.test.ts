@@ -313,6 +313,35 @@ describe("dated snapshot aliases", () => {
     live: [{ id: "deepseek/deepseek-v4.1-flash", name: "DeepSeek V4.1 Flash (latest)" }],
   });
 
+  test("an inline snapshot takes priority over an older separate row and keeps the rolling ID", () => {
+    const { base, dated, live } = rolling();
+    base.name = "DeepSeek V4.1 Flash 1221 (latest)";
+    const rows = [base, dated];
+    const aliases = resolveDatedSnapshots(live, rows, matchOfficialRows(live, rows));
+    const entries = [entry(live[0].id, { name: live[0].name })];
+    expect(applyDatedSnapshots(entries, aliases)).toEqual([
+      {
+        id: live[0].id,
+        officialRowId: base.id,
+        metadataId: "deepseek-v4.1-flash-1221",
+        name: "DeepSeek V4.1 Flash 1221",
+      },
+    ]);
+    expect(entries[0].id).toBe("deepseek/deepseek-v4.1-flash");
+    expect(entries[0].name).toBe("DeepSeek V4.1 Flash 1221");
+  });
+
+  test("a rolling model without a separate row uses only valid inline dates", () => {
+    const { base, live } = rolling();
+    const resolve = (date: string) => {
+      const rows = [{ ...base, name: `DeepSeek V4.1 Flash ${date} (latest)` }];
+      return resolveDatedSnapshots(live, rows, matchOfficialRows(live, rows));
+    };
+    expect(resolve("1214").get(live[0].id)?.name).toBe("DeepSeek V4.1 Flash 1214");
+    expect(resolve("1332").size).toBe(0);
+    expect(resolve("0231").size).toBe(0);
+  });
+
   test("Given a priced matching dated row, When resolved, Then the rolling wire id gets a dated display alias", () => {
     const { base, dated, live } = rolling();
     const rows = [base, dated];

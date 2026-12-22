@@ -422,6 +422,7 @@ export function applyOfficialPricing(
 export type DatedSnapshotAlias = {
   id: string;
   officialRowId: string;
+  metadataId?: string;
   name: string;
 };
 
@@ -467,6 +468,23 @@ export function resolveDatedSnapshots(
     const live = liveById.get(wireId);
     if (!live || !LATEST_ROW_NAME.test(baseRow.name)) continue;
     if (live.name !== undefined && !LATEST_ROW_NAME.test(live.name)) continue;
+
+    const name = baseRow.name.replace(LATEST_ROW_NAME, "").trim();
+    const date = /\s(\d{4})$/.exec(name)?.[1];
+    if (!baseRow.deprecated && date && DATED_SNAPSHOT_SUFFIX.test(`-${date}`)) {
+      const month = Number(date.slice(0, 2));
+      const day = Number(date.slice(2));
+      // Allow February 29; the label doesn't specify a year.
+      if (day <= new Date(Date.UTC(2000, month, 0)).getUTCDate()) {
+        aliases.set(wireId, {
+          id: wireId,
+          officialRowId: baseRow.id,
+          metadataId: `${baseRow.id}-${date}`,
+          name,
+        });
+        continue;
+      }
+    }
 
     const candidates = rows.filter((row) => {
       if (row.id === baseRow.id || usedRows.has(row) || row.deprecated) return false;

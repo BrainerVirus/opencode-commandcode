@@ -187,6 +187,7 @@ export function buildSyncArtifacts(input: {
   }
   const datedSnapshots = [...(input.datedSnapshots ?? [])]
     .filter((alias) => retainedIds.has(alias.id))
+    .map(({ id, officialRowId, name }) => ({ id, officialRowId, name }))
     .sort((a, b) => a.id.localeCompare(b.id));
   if (datedSnapshots.length > 0) {
     manifest.review = {
@@ -523,7 +524,9 @@ async function syncCatalog(
         : ""),
   );
   const snapshotIds = new Map(
-    appliedDatedSnapshots.map((alias) => [alias.id, alias.officialRowId] as const),
+    appliedDatedSnapshots.map(
+      (alias) => [alias.id, alias.metadataId ?? alias.officialRowId] as const,
+    ),
   );
 
   // The CLI bundle no longer carries cost rows; official docs, free SKUs and
