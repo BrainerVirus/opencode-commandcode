@@ -1458,7 +1458,7 @@
   },
   {
     "id": "deepseek/deepseek-v4.1-flash-fast",
-    "name": "DeepSeek V4.1 Flash Fast (latest)",
+    "name": "DeepSeek V4.1 Flash Fast 1214",
     "tier": "open-source",
     "reasoning": true,
     "reasoningEfforts": [
@@ -4806,6 +4806,40 @@
     "zdr": true,
     "supported_endpoints": [
       "/chat/completions"
+    ]
+  },
+  {
+    "id": "tencent/hy4.1-flash",
+    "name": "Tencent Hy4.1 Flash",
+    "tier": "open-source",
+    "reasoning": true,
+    "tool_call": true,
+    "cost": {
+      "input": 0.07,
+      "output": 0.281,
+      "cache_read": 0.003
+    },
+    "limit": {
+      "context": 1024000,
+      "output": 65536
+    },
+    "supported_endpoints": [
+      "/chat/completions"
+    ],
+    "attachment": true,
+    "modalities": {
+      "input": [
+        "text",
+        "image"
+      ],
+      "output": [
+        "text"
+      ]
+    },
+    "zdr": true,
+    "reasoningEfforts": [
+      "off",
+      "high"
     ]
   }
 ]
