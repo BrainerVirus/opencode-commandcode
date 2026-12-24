@@ -4836,6 +4836,8 @@
         "text"
       ]
     },
+    "release_date": "2026-12-24",
+    "temperature": true,
     "zdr": true,
     "reasoningEfforts": [
       "off",
