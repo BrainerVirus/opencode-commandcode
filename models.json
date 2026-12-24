@@ -379,6 +379,13 @@
     "name": "Claude Opus 5.6",
     "tier": "premium",
     "reasoning": true,
+    "reasoningEfforts": [
+      "low",
+      "medium",
+      "high",
+      "xhigh",
+      "max"
+    ],
     "tool_call": true,
     "cost": {
       "input": 4,
@@ -390,9 +397,6 @@
       "context": 1000000,
       "output": 65536
     },
-    "supported_endpoints": [
-      "/messages"
-    ],
     "attachment": true,
     "modalities": {
       "input": [
@@ -407,12 +411,8 @@
     "release_date": "2026-12-21",
     "temperature": false,
     "zdr": false,
-    "reasoningEfforts": [
-      "low",
-      "medium",
-      "high",
-      "xhigh",
-      "max"
+    "supported_endpoints": [
+      "/messages"
     ]
   },
   {
@@ -532,6 +532,47 @@
     },
     "family": "claude-sonnet",
     "release_date": "2026-09-28",
+    "temperature": false,
+    "zdr": true,
+    "supported_endpoints": [
+      "/messages"
+    ]
+  },
+  {
+    "id": "claude-sonnet-5-6",
+    "name": "Claude Sonnet 5.6",
+    "tier": "premium",
+    "reasoning": true,
+    "reasoningEfforts": [
+      "low",
+      "medium",
+      "high",
+      "xhigh",
+      "max"
+    ],
+    "tool_call": true,
+    "cost": {
+      "input": 2,
+      "output": 10,
+      "cache_read": 0.1,
+      "cache_write": 2.5
+    },
+    "limit": {
+      "context": 1000000,
+      "output": 65536
+    },
+    "attachment": true,
+    "modalities": {
+      "input": [
+        "text",
+        "image"
+      ],
+      "output": [
+        "text"
+      ]
+    },
+    "family": "claude-sonnet",
+    "release_date": "2026-12-21",
     "temperature": false,
     "zdr": true,
     "supported_endpoints": [
@@ -1183,47 +1224,6 @@
     "supported_endpoints": [
       "/chat/completions",
       "/responses"
-    ]
-  },
-  {
-    "id": "claude-sonnet-5-6",
-    "name": "Claude Sonnet 5.6",
-    "tier": "open-source",
-    "reasoning": true,
-    "tool_call": true,
-    "cost": {
-      "input": 2,
-      "output": 10,
-      "cache_read": 0.1,
-      "cache_write": 2.5
-    },
-    "limit": {
-      "context": 1000000,
-      "output": 65536
-    },
-    "supported_endpoints": [
-      "/messages"
-    ],
-    "attachment": true,
-    "modalities": {
-      "input": [
-        "text",
-        "image"
-      ],
-      "output": [
-        "text"
-      ]
-    },
-    "family": "claude-sonnet",
-    "release_date": "2026-12-21",
-    "temperature": false,
-    "zdr": true,
-    "reasoningEfforts": [
-      "low",
-      "medium",
-      "high",
-      "xhigh",
-      "max"
     ]
   },
   {
@@ -4625,6 +4625,11 @@
     "name": "SubQ Savant 1.5",
     "tier": "open-source",
     "reasoning": true,
+    "reasoningEfforts": [
+      "low",
+      "high",
+      "max"
+    ],
     "tool_call": true,
     "cost": {
       "input": 0.1,
@@ -4635,9 +4640,6 @@
       "context": 4194304,
       "output": 65536
     },
-    "supported_endpoints": [
-      "/chat/completions"
-    ],
     "attachment": true,
     "modalities": {
       "input": [
@@ -4653,10 +4655,8 @@
     "status": "beta",
     "temperature": false,
     "zdr": true,
-    "reasoningEfforts": [
-      "low",
-      "high",
-      "max"
+    "supported_endpoints": [
+      "/chat/completions"
     ]
   },
   {
