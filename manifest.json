@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-26T12:01:38.893Z",
+  "generatedAt": "2026-12-28T06:01:02.278Z",
   "pluginVersion": "1.2.15",
   "commandCodeVersion": "1.100.3",
   "commandCodeTarball": "https://registry.npmjs.org/command-code/-/command-code-1.100.3.tgz",
   "modelCount": 119,
-  "reasoningModelCount": 111,
+  "reasoningModelCount": 112,
   "extraction": {
     "modelCatalog": "ok",
     "costCatalog": "docs",
@@ -24,6 +24,7 @@
     "free": [],
     "unmatched": [],
     "apiOnly": [
+      "moonshotai/Kimi-K3.2-Flash",
       "tencent/hy4.1-flash"
     ],
     "datedSnapshots": [

@@ -1509,9 +1509,9 @@
     ],
     "tool_call": true,
     "cost": {
-      "input": 1.2,
-      "output": 4.8,
-      "cache_read": 0.024
+      "input": 0.375,
+      "output": 1.5,
+      "cache_read": 0.0075
     },
     "limit": {
       "context": 1048576,
@@ -2862,41 +2862,6 @@
     ]
   },
   {
-    "id": "moonshotai/Kimi-K2.6",
-    "name": "Kimi K2.6",
-    "tier": "open-source",
-    "reasoning": false,
-    "tool_call": true,
-    "cost": {
-      "input": 0.95,
-      "output": 4,
-      "cache_read": 0.16
-    },
-    "limit": {
-      "context": 256000,
-      "output": 131072,
-      "input": 256000
-    },
-    "attachment": true,
-    "modalities": {
-      "input": [
-        "text",
-        "image"
-      ],
-      "output": [
-        "text"
-      ]
-    },
-    "family": "kimi",
-    "release_date": "2026-04-20",
-    "temperature": true,
-    "zdr": true,
-    "supported_endpoints": [
-      "/chat/completions",
-      "/responses"
-    ]
-  },
-  {
     "id": "moonshotai/Kimi-K2.7-Code",
     "name": "Kimi K2.7 Code",
     "tier": "open-source",
@@ -3044,6 +3009,49 @@
     "zdr": true,
     "supported_endpoints": [
       "/chat/completions"
+    ]
+  },
+  {
+    "id": "moonshotai/Kimi-K3.2-Flash",
+    "name": "Kimi K3.2 Flash",
+    "tier": "open-source",
+    "reasoning": true,
+    "tool_call": true,
+    "cost": {
+      "input": 0.3,
+      "output": 1.2,
+      "cache_read": 0.006,
+      "cache_write": 0.3
+    },
+    "limit": {
+      "context": 1048576,
+      "output": 65536,
+      "input": 1048576
+    },
+    "supported_endpoints": [
+      "/chat/completions",
+      "/responses"
+    ],
+    "attachment": true,
+    "modalities": {
+      "input": [
+        "text",
+        "image"
+      ],
+      "output": [
+        "text"
+      ]
+    },
+    "family": "kimi-flash",
+    "release_date": "2026-12-22",
+    "temperature": false,
+    "zdr": false,
+    "reasoningEfforts": [
+      "low",
+      "medium",
+      "high",
+      "xhigh",
+      "max"
     ]
   },
   {
