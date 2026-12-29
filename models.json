@@ -2552,7 +2552,8 @@
     },
     "limit": {
       "context": 500000,
-      "output": 65536
+      "output": 65536,
+      "input": 500000
     },
     "attachment": true,
     "modalities": {
