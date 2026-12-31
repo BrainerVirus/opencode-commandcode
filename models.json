@@ -2324,6 +2324,7 @@
     },
     "family": "glm",
     "release_date": "2026-11-23",
+    "status": "beta",
     "temperature": true,
     "zdr": true,
     "supported_endpoints": [
@@ -3017,6 +3018,13 @@
     "name": "Kimi K3.2 Flash",
     "tier": "open-source",
     "reasoning": true,
+    "reasoningEfforts": [
+      "low",
+      "medium",
+      "high",
+      "xhigh",
+      "max"
+    ],
     "tool_call": true,
     "cost": {
       "input": 0.3,
@@ -3029,10 +3037,6 @@
       "output": 65536,
       "input": 1048576
     },
-    "supported_endpoints": [
-      "/chat/completions",
-      "/responses"
-    ],
     "attachment": true,
     "modalities": {
       "input": [
@@ -3047,12 +3051,9 @@
     "release_date": "2026-12-22",
     "temperature": false,
     "zdr": false,
-    "reasoningEfforts": [
-      "low",
-      "medium",
-      "high",
-      "xhigh",
-      "max"
+    "supported_endpoints": [
+      "/chat/completions",
+      "/responses"
     ]
   },
   {
@@ -4821,6 +4822,10 @@
     "name": "Tencent Hy4.1 Flash",
     "tier": "open-source",
     "reasoning": true,
+    "reasoningEfforts": [
+      "off",
+      "high"
+    ],
     "tool_call": true,
     "cost": {
       "input": 0.07,
@@ -4832,9 +4837,6 @@
       "output": 65536,
       "input": 983040
     },
-    "supported_endpoints": [
-      "/chat/completions"
-    ],
     "attachment": true,
     "modalities": {
       "input": [
@@ -4849,9 +4851,8 @@
     "release_date": "2026-12-24",
     "temperature": true,
     "zdr": true,
-    "reasoningEfforts": [
-      "off",
-      "high"
+    "supported_endpoints": [
+      "/chat/completions"
     ]
   }
 ]
