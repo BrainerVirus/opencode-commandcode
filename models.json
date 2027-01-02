@@ -1547,7 +1547,8 @@
     },
     "limit": {
       "context": 1048576,
-      "output": 131072
+      "output": 131072,
+      "input": 1048576
     },
     "attachment": false,
     "modalities": {
